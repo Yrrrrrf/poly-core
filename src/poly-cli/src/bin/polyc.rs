@@ -58,7 +58,20 @@ fn main() -> ExitCode {
             let payload = match read_payload(input) {
                 Ok(p) => p,
                 Err(err) => {
-                    eprintln!("failed to read input: {err}");
+                    if json {
+                        let env: WireEnvelope<serde_json::Value> = WireEnvelope::Err {
+                            error: polyglot_core::CoreError::InvalidInput {
+                                message: format!("failed to read input: {err}"),
+                            }
+                            .to_wire(),
+                        };
+                        println!(
+                            "{}",
+                            serde_json::to_string(&env).expect("envelope serializes to JSON")
+                        );
+                    } else {
+                        eprintln!("failed to read input: {err}");
+                    }
                     return ExitCode::FAILURE;
                 }
             };

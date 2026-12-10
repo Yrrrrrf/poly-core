@@ -1,0 +1,5 @@
+error: tuple and unit structs are outside the poly-core Type Lattice (UniFFI requires named record fields)
+ --> tests/ui/fail_wire_tuple.rs:4:24
+  |
+4 | pub struct BadTupleWire(pub i32, pub String);
+  |                        ^^^^^^^^^^^^^^^^^^^^^

@@ -12,15 +12,15 @@ fmt-check:
 
 [group('check')]
 lint:
-    cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged -- -D warnings
+    just _cargo-matrix clippy "--all-targets --fix --allow-dirty --allow-staged -- -D warnings"
 
 [group('check')]
 lint-check:
-    cargo clippy --workspace --all-targets --all-features -- -D warnings
+    just _cargo-matrix clippy "--all-targets -- -D warnings"
 
 [group('check')]
 types:
-    cargo check --workspace --all-targets --all-features
+    just _cargo-matrix check "--all-targets"
 
 [group('check')]
 check: fmt lint types  # composition, not a fourth verb

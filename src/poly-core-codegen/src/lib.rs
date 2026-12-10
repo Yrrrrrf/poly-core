@@ -2,16 +2,27 @@
 
 pub mod emit;
 pub mod generator;
-pub mod ir;
 
 pub use generator::{CodegenError, GeneratedFile, Generator};
-pub use ir::{FieldDef, IrManifest, PortDef, TypeDef};
+pub use poly_core_ir::{FieldDef, IrManifest, LatticeType, PortDef, TypeDef};
 
-use emit::{python::PythonShimGenerator, ts::TsShimGenerator};
+use emit::{
+    csharp::CSharpShimGenerator, go::GoShimGenerator, go_vectors::GoVectorsGenerator,
+    kotlin::KotlinShimGenerator, python::PythonShimGenerator, ts::TsShimGenerator,
+    wasm::WasmFaceGenerator,
+};
 
 /// Returns all registered target generators.
 pub fn all_generators() -> Vec<Box<dyn Generator>> {
-    vec![Box::new(TsShimGenerator), Box::new(PythonShimGenerator)]
+    vec![
+        Box::new(TsShimGenerator),
+        Box::new(PythonShimGenerator),
+        Box::new(GoShimGenerator),
+        Box::new(GoVectorsGenerator),
+        Box::new(KotlinShimGenerator),
+        Box::new(CSharpShimGenerator),
+        Box::new(WasmFaceGenerator),
+    ]
 }
 
 /// Run every registered generator over `ir`.
@@ -68,12 +79,49 @@ mod tests {
     }
 
     #[test]
-    fn generates_ts_and_python_shims() {
+    fn generates_typed_ports_for_every_target() {
         let files = generate_all(&sample_ir()).unwrap();
-        assert_eq!(files.len(), 2);
-        assert!(files[0].path.ends_with("generated.ts"));
-        assert!(files[0].content.contains("export function add("));
-        assert!(files[1].path.ends_with("_generated.py"));
-        assert!(files[1].content.contains("def add(req: AddRequest"));
+        let by_suffix = |suffix: &str| {
+            files
+                .iter()
+                .find(|f| f.path.ends_with(suffix))
+                .unwrap_or_else(|| panic!("missing generated file ending with {suffix}"))
+        };
+
+        assert!(
+            by_suffix("generated.ts")
+                .content
+                .contains("export function add(")
+        );
+        assert!(
+            by_suffix("_generated.py")
+                .content
+                .contains("def add(req: AddRequest")
+        );
+        assert!(
+            by_suffix("generated.go")
+                .content
+                .contains("func Add(req AddRequest")
+        );
+        assert!(
+            by_suffix("vectors_dispatch_gen_test.go")
+                .content
+                .contains("case \"add\":")
+        );
+        assert!(
+            by_suffix("Generated.kt")
+                .content
+                .contains("fun add(req: AddRequest")
+        );
+        assert!(
+            by_suffix("Generated.g.cs")
+                .content
+                .contains("public static AddResponse Add(")
+        );
+        assert!(
+            by_suffix("face/wasm.rs")
+                .content
+                .contains("pub fn add(req: JsValue)")
+        );
     }
 }

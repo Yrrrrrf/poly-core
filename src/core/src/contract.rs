@@ -1,12 +1,13 @@
 //! Frozen wire contract types shared by every face.
 //!
-//! Every type here stays strictly inside the poly-core Type Lattice
-//! (no `u64`/`i64`, no `HashSet`, no tuple structs/variants).
+//! Every type here derives `Wire` so its fields are validated against the
+//! poly-core Type Lattice at compile time and exported to `ports.json` automatically.
 
+use poly_core_macros::Wire;
 use serde::{Deserialize, Serialize};
 
 /// Input payload for the `add` port.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Wire)]
 #[serde(deny_unknown_fields)]
 pub struct AddRequest {
     pub left: i32,
@@ -14,7 +15,7 @@ pub struct AddRequest {
 }
 
 /// Output payload for the `add` port.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Wire)]
 #[serde(deny_unknown_fields)]
 pub struct AddResponse {
     pub sum: i32,

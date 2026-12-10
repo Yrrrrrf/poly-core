@@ -1,0 +1,5 @@
+error: `Result<T, E>` is only allowed as a `#[port]` return type, not inside a `#[derive(Wire)]` record field
+ --> tests/ui/fail_wire_result.rs:5:16
+  |
+5 |     pub inner: Result<i32, String>,
+  |                ^^^^^^

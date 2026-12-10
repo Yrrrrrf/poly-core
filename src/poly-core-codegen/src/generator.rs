@@ -1,8 +1,7 @@
 //! Core `Generator` trait and output artifact types.
 
+use poly_core_ir::IrManifest;
 use thiserror::Error;
-
-use crate::ir::IrManifest;
 
 /// A single generated file relative to the workspace root.
 #[derive(Debug, Clone, PartialEq, Eq)]

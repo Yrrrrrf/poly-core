@@ -13,7 +13,7 @@ keywords = ["polyglot", "codegen", "ffi", "wasm", "cli"]
 categories = ["development-tools"]
 
 [dependencies]
-serde = { workspace = true }
+poly-core-ir = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]

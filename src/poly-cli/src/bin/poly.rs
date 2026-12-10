@@ -25,6 +25,10 @@ enum Command {
         #[arg(long)]
         check: bool,
 
+        /// Runtime binary name recorded in `ports.json`.
+        #[arg(long, default_value = "polyc")]
+        binary: String,
+
         /// Output path relative to workspace root.
         #[arg(long, default_value = "ports.json")]
         out: PathBuf,
@@ -72,8 +76,8 @@ fn main() -> ExitCode {
     let root = workspace_root();
 
     match cli.command {
-        Command::Ir { check, out } => {
-            let manifest = polyglot_core::export_ir();
+        Command::Ir { check, binary, out } => {
+            let manifest = polyglot_core::export_ir(&binary);
             let mut rendered =
                 serde_json::to_string_pretty(&manifest).expect("IR serializes to JSON");
             rendered.push('\n');

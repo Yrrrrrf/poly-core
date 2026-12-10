@@ -3,6 +3,7 @@
 
 PROJECT := "poly-core"
 VERSION := `git describe --tags --always --dirty`
+POLY := "cargo run --quiet -p poly-cli --bin poly --"
 
 [default]
 [group('meta')]
@@ -14,8 +15,14 @@ list:
 menu:
     #!/usr/bin/env nu
     let recipes = (just --summary | str trim | split row ' ')
-    let choice = ($recipes | str join "\n" | ^gum filter --placeholder "poly-core recipe...") | str trim
+    let choice = ($recipes | str join "\n" | ^gum filter --placeholder "{{PROJECT}} recipe...") | str trim
     if ($choice | is-not-empty) { just $choice }
+
+# Run a cargo verb across default workspace + every mutually exclusive face feature.
+[private]
+_cargo-matrix verb *flags:
+    cargo {{verb}} --workspace {{flags}}
+    cargo {{verb}} -p poly-core --features wasm {{flags}}
 
 [private]
 [group('meta')]

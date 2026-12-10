@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 import os
+from pathlib import Path
 import subprocess
 from typing import Any
 
@@ -25,8 +26,17 @@ class AddResponse:
     """Output payload for the `add` port."""
     sum: int
 
+def _resolve_bin(bin_path: str | None = None) -> str:
+    if bin_path:
+        return bin_path
+    env = os.environ.get("POLY_CORE_BIN")
+    if env:
+        return env
+    bundled = Path(__file__).parent / "bin" / BINARY
+    return str(bundled) if bundled.exists() else BINARY
+
 def _call_port(port: str, payload: dict[str, Any], bin_path: str | None = None) -> dict[str, Any]:
-    exe = bin_path or os.environ.get("POLY_CORE_BIN") or BINARY
+    exe = _resolve_bin(bin_path)
     proc = subprocess.run(
         [exe, "call", port, "--json"],
         input=json.dumps(payload),
@@ -35,12 +45,15 @@ def _call_port(port: str, payload: dict[str, Any], bin_path: str | None = None) 
         check=False,
     )
     if not proc.stdout.strip():
-        raise RuntimeError(proc.stderr.strip() or f"polyc exited with {proc.returncode}")
+        raise RuntimeError(proc.stderr.strip() or f"{BINARY} exited with {proc.returncode}")
     envelope = json.loads(proc.stdout)
-    if envelope.get("status") == "err":
+    status = envelope.get("status")
+    if status == "ok":
+        return envelope["value"]
+    if status == "err" and isinstance(envelope.get("error"), dict):
         err = envelope["error"]
         raise PolyCoreError(err["code"], err["message"])
-    return envelope["value"]
+    raise RuntimeError(f"invalid wire envelope from {BINARY}")
 
 def add(req: AddRequest, bin_path: str | None = None) -> AddResponse:
     """Adds two 32-bit signed integers with checked overflow."""

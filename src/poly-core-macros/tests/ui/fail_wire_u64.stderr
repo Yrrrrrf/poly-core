@@ -1,0 +1,5 @@
+error: `u64` is banned by the poly-core Type Lattice: JS numbers are f64 and silently lose precision past 2^53 on JSON round-trip; use `i32`/`u32` or `String`
+ --> tests/ui/fail_wire_u64.rs:5:13
+  |
+5 |     pub id: u64,
+  |             ^^^

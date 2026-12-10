@@ -1,0 +1,16 @@
+# src/poly-core-ir/Cargo.toml (Shared IR schema & LatticeType AST — serde only)
+
+[package]
+name = "poly-core-ir"
+version.workspace = true
+edition.workspace = true
+description = "Shared IR manifest and Type Lattice AST for poly-core (ports.json contract)."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords = ["polyglot", "ir", "codegen", "ffi", "wasm"]
+categories = ["development-tools"]
+
+[dependencies]
+serde = { workspace = true }

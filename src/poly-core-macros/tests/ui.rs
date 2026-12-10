@@ -5,4 +5,8 @@ fn port_ui() {
     t.compile_fail("tests/ui/fail_u64.rs");
     t.compile_fail("tests/ui/fail_async.rs");
     t.compile_fail("tests/ui/fail_arc.rs");
+    t.compile_fail("tests/ui/fail_wire_u64.rs");
+    t.compile_fail("tests/ui/fail_wire_tuple.rs");
+    t.compile_fail("tests/ui/fail_wire_result.rs");
+    t.compile_fail("tests/ui/fail_wire_i128.rs");
 }

@@ -10,7 +10,7 @@ pub mod port;
 
 pub use contract::{AddRequest, AddResponse, WireEnvelope, WireError};
 pub use diagnostic::CoreError;
-pub use ir::{FieldDef, IrManifest, PortDef, TypeDef, export_ir};
+pub use ir::{FieldDef, IrManifest, LatticeType, PortDef, TypeDef, export_ir};
 pub use port::{add, dispatch_envelope, dispatch_json};
 
 #[cfg(test)]
@@ -32,12 +32,12 @@ mod tests {
             right: 1,
         })
         .unwrap_err();
-        assert_eq!(err.code_str(), "poly_core::math::overflow");
+        assert_eq!(err.code_string(), "poly_core::math::overflow");
     }
 
     #[test]
     fn dispatch_unknown_port() {
         let err = dispatch_json("nope", "{}").unwrap_err();
-        assert_eq!(err.code_str(), "poly_core::port::unknown");
+        assert_eq!(err.code_string(), "poly_core::port::unknown");
     }
 }

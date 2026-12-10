@@ -28,19 +28,18 @@ pub enum CoreError {
 }
 
 impl CoreError {
-    /// Stable diagnostic code string for cross-language wire parity.
-    pub fn code_str(&self) -> &'static str {
-        match self {
-            Self::Overflow { .. } => "poly_core::math::overflow",
-            Self::InvalidInput { .. } => "poly_core::contract::invalid_input",
-            Self::UnknownPort { .. } => "poly_core::port::unknown",
-        }
+    /// Stable diagnostic code derived directly from `#[diagnostic(code(...))]`
+    /// (single source of truth — zero duplicated string tables).
+    pub fn code_string(&self) -> String {
+        self.code()
+            .map(|c| c.to_string())
+            .unwrap_or_else(|| "poly_core::internal".to_owned())
     }
 
     /// Convert into the deterministic wire error shape.
     pub fn to_wire(&self) -> WireError {
         WireError {
-            code: self.code_str().to_owned(),
+            code: self.code_string(),
             message: self.to_string(),
         }
     }

@@ -2,6 +2,7 @@
 
 [workspace]
 members = [
+  "src/poly-core-ir",
   "src/core",
   "src/poly-core-macros",
   "src/poly-core-codegen",
@@ -22,6 +23,7 @@ readme = "README.md"
 
 [workspace.dependencies]
 # Internal crates: path for the workspace, version for crates.io (the one place to bump it)
+poly-core-ir = { path = "src/poly-core-ir", version = "0.0.2" }
 polyglot-core = { path = "src/core", version = "0.0.2" }
 poly-core-macros = { path = "src/poly-core-macros", version = "0.0.2" }
 poly-core-codegen = { path = "src/poly-core-codegen", version = "0.0.2" }
@@ -42,6 +44,10 @@ syn = { version = "3", features = ["full"] }
 
 # CLI (poly-cli only)
 clap = { version = "4", features = ["derive"] }
+
+# In-process WASM face (poly-core `wasm` feature only)
+wasm-bindgen = "0.2"
+serde-wasm-bindgen = "0.6"
 
 # Testing utilities
 pretty_assertions = "1.4.1"

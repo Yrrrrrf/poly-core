@@ -1,12 +1,30 @@
-//! Compile-time Type Lattice validator for `#[port]` functions.
+//! Compile-time Type Lattice validator for `#[port]` functions and `#[derive(Wire)]` types.
 //!
 //! Enforces Law 2 (stateless functions) and Law 3 (the Type Lattice:
 //! the intersection of UniFFI, PyO3, wasm-bindgen, and JSON).
 
+use quote::ToTokens;
 use syn::{FnArg, GenericArgument, ItemFn, PathArguments, ReturnType, Type, spanned::Spanned};
 
-/// Validate that a `#[port]` function obeys statelessness and the Type Lattice.
-pub fn validate_port_fn(func: &ItemFn) -> syn::Result<()> {
+/// Context in which a type is being validated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TypeContext {
+    /// Field inside a `#[derive(Wire)]` record (no `Result`, no `()`).
+    Field,
+    /// Top-level `#[port]` argument or return type.
+    PortSignature,
+}
+
+/// Extracted port signature metadata for `(req: Input) -> Result<Output, Error>` ports.
+pub(crate) struct PortMeta {
+    pub input: String,
+    pub output: String,
+    pub error: String,
+}
+
+/// Validate that a `#[port]` function obeys statelessness, strict `(req: Input) -> Result<Output, Error>`
+/// shape, and the Type Lattice.
+pub fn validate_port_fn(func: &ItemFn) -> syn::Result<PortMeta> {
     let sig = &func.sig;
 
     if let Some(asyncness) = sig.asyncness {
@@ -30,6 +48,7 @@ pub fn validate_port_fn(func: &ItemFn) -> syn::Result<()> {
         ));
     }
 
+    let mut arg_types = Vec::new();
     for arg in &sig.inputs {
         match arg {
             FnArg::Receiver(receiver) => {
@@ -39,21 +58,106 @@ pub fn validate_port_fn(func: &ItemFn) -> syn::Result<()> {
                 ));
             }
             FnArg::Typed(pat_ty) => {
-                validate_type(&pat_ty.ty)?;
+                validate_type(&pat_ty.ty, TypeContext::Field)?;
+                arg_types.push(&*pat_ty.ty);
             }
         }
     }
 
-    if let ReturnType::Type(_, ty) = &sig.output {
-        validate_type(ty)?;
+    if arg_types.len() != 1 {
+        return Err(syn::Error::new(
+            sig.inputs.span(),
+            "`#[port]` functions must take exactly one owned request parameter (`fn name(req: Request) -> Result<Response, Error>`)",
+        ));
     }
 
-    Ok(())
+    let ReturnType::Type(_, ret_ty) = &sig.output else {
+        return Err(syn::Error::new(
+            sig.span(),
+            "`#[port]` functions must return `Result<Response, Error>`",
+        ));
+    };
+
+    validate_type(ret_ty, TypeContext::PortSignature)?;
+    let Some((ok_ty, err_ty)) = extract_result_types(ret_ty) else {
+        return Err(syn::Error::new(
+            ret_ty.span(),
+            "`#[port]` functions must return `Result<Response, Error>`",
+        ));
+    };
+
+    Ok(PortMeta {
+        input: type_to_ir_string(arg_types[0]),
+        output: type_to_ir_string(ok_ty),
+        error: type_to_ir_string(err_ty),
+    })
 }
 
-fn validate_type(ty: &Type) -> syn::Result<()> {
+fn extract_result_types(ty: &Type) -> Option<(&Type, &Type)> {
+    let Type::Path(tp) = ty else {
+        return None;
+    };
+    let seg = tp.path.segments.last()?;
+    if seg.ident != "Result" {
+        return None;
+    }
+    let PathArguments::AngleBracketed(ab) = &seg.arguments else {
+        return None;
+    };
+    if ab.args.len() != 2 {
+        return None;
+    }
+    let GenericArgument::Type(ok_ty) = &ab.args[0] else {
+        return None;
+    };
+    let GenericArgument::Type(err_ty) = &ab.args[1] else {
+        return None;
+    };
+    Some((ok_ty, err_ty))
+}
+
+/// Normalize a lattice `syn::Type` into a canonical IR string (e.g. `Vec<u8>`, `i32`, `AddRequest`).
+pub(crate) fn type_to_ir_string(ty: &Type) -> String {
+    if let Type::Path(tp) = ty
+        && tp.qself.is_none()
+        && let Some(seg) = tp.path.segments.last()
+    {
+        return match &seg.arguments {
+            PathArguments::None => seg.ident.to_string(),
+            PathArguments::AngleBracketed(ab) => {
+                let args: Vec<String> = ab
+                    .args
+                    .iter()
+                    .map(|arg| match arg {
+                        GenericArgument::Type(inner) => type_to_ir_string(inner),
+                        other => other.to_token_stream().to_string(),
+                    })
+                    .collect();
+                format!("{}<{}>", seg.ident, args.join(", "))
+            }
+            other => format!("{}{}", seg.ident, other.to_token_stream()),
+        };
+    }
+
+    ty.to_token_stream()
+        .to_string()
+        .replace(" :: ", "::")
+        .replace(" < ", "<")
+        .replace(" >", ">")
+        .replace(" , ", ", ")
+}
+
+pub(crate) fn validate_type(ty: &Type, ctx: TypeContext) -> syn::Result<()> {
     match ty {
-        Type::Tuple(tuple) if tuple.elems.is_empty() => Ok(()),
+        Type::Tuple(tuple) if tuple.elems.is_empty() => {
+            if ctx == TypeContext::Field {
+                return Err(syn::Error::new(
+                    tuple.span(),
+                    "unit `()` is not a valid `#[derive(Wire)]` record field",
+                ));
+            }
+            Ok(())
+        }
         Type::Tuple(tuple) => Err(syn::Error::new(
             tuple.span(),
             "tuples are outside the poly-core Type Lattice (UniFFI requires named record fields); define a named struct instead",
@@ -84,7 +188,7 @@ fn validate_type(ty: &Type) -> syn::Result<()> {
 
             // Explicitly banned types with actionable diagnostics.
             match ident.as_str() {
-                "u64" | "i64" => {
+                "u64" | "i64" | "u128" | "i128" => {
                     return Err(syn::Error::new(
                         segment.span(),
                         format!(
@@ -100,12 +204,32 @@ fn validate_type(ty: &Type) -> syn::Result<()> {
                         ),
                     ));
                 }
+                "char" => {
+                    return Err(syn::Error::new(
+                        segment.span(),
+                        "`char` is banned by the poly-core Type Lattice (UTF-8 vs UTF-16 divergence across JS/C#/Kotlin); use `String`",
+                    ));
+                }
+                "PathBuf" | "OsString" => {
+                    return Err(syn::Error::new(
+                        segment.span(),
+                        format!(
+                            "`{ident}` is banned by the poly-core Type Lattice (OS-specific non-UTF-8 paths cannot cross JSON/WASM); use `String`"
+                        ),
+                    ));
+                }
                 "HashSet" | "BTreeSet" => {
                     return Err(syn::Error::new(
                         segment.span(),
                         format!(
                             "`{ident}` is banned by the poly-core Type Lattice (no portable UDL/JSON set spelling); use `Vec<T>`"
                         ),
+                    ));
+                }
+                "BTreeMap" => {
+                    return Err(syn::Error::new(
+                        segment.span(),
+                        "`BTreeMap` is banned by the poly-core Type Lattice; use `HashMap<String, V>`",
                     ));
                 }
                 "SystemTime" | "Duration" => {
@@ -132,7 +256,15 @@ fn validate_type(ty: &Type) -> syn::Result<()> {
                 "Option" | "Vec" => {
                     validate_unary_generic(&ident, &segment.arguments, segment.span())
                 }
-                "Result" => validate_result_generic(&segment.arguments, segment.span()),
+                "Result" => {
+                    if ctx == TypeContext::Field {
+                        return Err(syn::Error::new(
+                            segment.span(),
+                            "`Result<T, E>` is only allowed as a `#[port]` return type, not inside a `#[derive(Wire)]` record field",
+                        ));
+                    }
+                    validate_result_generic(&segment.arguments, segment.span())
+                }
                 "HashMap" => validate_hashmap_generic(&segment.arguments, segment.span()),
                 "bool" | "i8" | "i16" | "i32" | "u8" | "u16" | "u32" | "f32" | "f64" | "String" => {
                     if !matches!(segment.arguments, PathArguments::None) {
@@ -182,7 +314,7 @@ fn validate_unary_generic(
         ));
     }
     match ab.args.first().unwrap() {
-        GenericArgument::Type(inner) => validate_type(inner),
+        GenericArgument::Type(inner) => validate_type(inner, TypeContext::Field),
         other => Err(syn::Error::new(
             other.span(),
             format!("`{name}` argument must be a type"),
@@ -205,7 +337,7 @@ fn validate_result_generic(args: &PathArguments, span: proc_macro2::Span) -> syn
     }
     for arg in &ab.args {
         match arg {
-            GenericArgument::Type(inner) => validate_type(inner)?,
+            GenericArgument::Type(inner) => validate_type(inner, TypeContext::PortSignature)?,
             other => {
                 return Err(syn::Error::new(
                     other.span(),
@@ -246,7 +378,7 @@ fn validate_hashmap_generic(args: &PathArguments, span: proc_macro2::Span) -> sy
         }
     }
     match val {
-        GenericArgument::Type(inner) => validate_type(inner),
+        GenericArgument::Type(inner) => validate_type(inner, TypeContext::Field),
         other => Err(syn::Error::new(
             other.span(),
             "`HashMap` value argument must be a type",
