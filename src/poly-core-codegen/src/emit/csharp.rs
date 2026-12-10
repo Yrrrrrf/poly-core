@@ -3,6 +3,7 @@
 //! - Emits `[JsonSerializable]` `JsonSerializerContext` for `PublishAot=true`
 //! - Dynamic RID binary resolution + UTF-8 stdio + concurrent stderr draining
 
+use std::collections::HashSet;
 use std::fmt::Write as _;
 
 use poly_core_ir::{IrManifest, LatticeType};
@@ -73,13 +74,16 @@ impl Generator for CSharpShimGenerator {
         for ty in &ir.types {
             writeln!(out, "[JsonSerializable(typeof({}))]", ty.name).unwrap();
         }
+        let mut seen_outputs = HashSet::new();
         for port in &ir.ports {
-            writeln!(
-                out,
-                "[JsonSerializable(typeof(WireEnvelope<{}>))]",
-                port.output
-            )
-            .unwrap();
+            if seen_outputs.insert(port.output.as_str()) {
+                writeln!(
+                    out,
+                    "[JsonSerializable(typeof(WireEnvelope<{}>))]",
+                    port.output
+                )
+                .unwrap();
+            }
         }
         writeln!(
             out,

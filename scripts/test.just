@@ -15,5 +15,5 @@ test-doc:
 
 # Replay every parity vector (`vectors/`) against built faces.
 [group('test')]
-parity:
-    nu scripts/parity.nu
+parity *args:
+    nu scripts/parity.nu {{args}}

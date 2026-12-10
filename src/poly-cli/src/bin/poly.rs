@@ -78,6 +78,10 @@ fn main() -> ExitCode {
     match cli.command {
         Command::Ir { check, binary, out } => {
             let manifest = polyglot_core::export_ir(&binary);
+            if let Err(err) = manifest.validate() {
+                eprintln!("invalid IR exported by polyglot-core: {err}");
+                return ExitCode::FAILURE;
+            }
             let mut rendered =
                 serde_json::to_string_pretty(&manifest).expect("IR serializes to JSON");
             rendered.push('\n');

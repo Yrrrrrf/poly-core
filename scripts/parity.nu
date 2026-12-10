@@ -28,7 +28,19 @@ def main [--strict] {
         let payload = ($spec.input | to json --raw)
 
         let res = ($payload | ^$bin call $spec.port --json | complete)
-        let actual = ($res.stdout | str trim | from json)
+        let raw = ($res.stdout | str trim)
+        if ($raw | is-empty) {
+            print -e $"  ✗ polyc ($name) — empty stdout \(exit ($res.exit_code)\): ($res.stderr | str trim)"
+            $failures = $failures + 1
+            continue
+        }
+        let parsed = (try { { ok: true, value: ($raw | from json) } } catch { { ok: false, value: null } })
+        if not $parsed.ok {
+            print -e $"  ✗ polyc ($name) — invalid JSON \(exit ($res.exit_code)\): ($res.stderr | str trim)"
+            $failures = $failures + 1
+            continue
+        }
+        let actual = $parsed.value
 
         if $actual == $expected {
             print $"  ✓ polyc ($name)"

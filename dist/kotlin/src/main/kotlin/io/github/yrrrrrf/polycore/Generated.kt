@@ -26,15 +26,21 @@ internal sealed class JsonVal {
     fun stringify(): String = when (this) {
         Null -> "null"
         is Bool -> v.toString()
-        is Num -> if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+        is Num -> {
+            if (!v.isFinite()) throw IllegalArgumentException("non-finite float $v is outside the poly-core JSON lattice")
+            if (v >= Long.MIN_VALUE.toDouble() && v < 9223372036854775808.0 && v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+        }
         is Str -> buildString {
             append('"')
-            for (ch in v) when (ch) {
-                '"' -> append("\\\"")
-                '\\' -> append("\\\\")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
+            for (ch in v) when {
+                ch == '"' -> append("\\\"")
+                ch == '\\' -> append("\\\\")
+                ch == '\b' -> append("\\b")
+                ch == '\u000C' -> append("\\f")
+                ch == '\n' -> append("\\n")
+                ch == '\r' -> append("\\r")
+                ch == '\t' -> append("\\t")
+                ch.code < 0x20 -> append(String.format("\\u%04x", ch.code))
                 else -> append(ch)
             }
             append('"')
@@ -89,10 +95,13 @@ internal class JsonParser(private val src: String) {
                 i++
                 when (src[i]) {
                     '"', '\\', '/' -> sb.append(src[i])
+                    'b' -> sb.append('\b')
+                    'f' -> sb.append('\u000C')
                     'n' -> sb.append('\n')
                     'r' -> sb.append('\r')
                     't' -> sb.append('\t')
                     'u' -> { sb.append(src.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }
+                    else -> throw IllegalArgumentException("invalid JSON escape \\${src[i]}")
                 }
             } else sb.append(src[i])
             i++
@@ -238,7 +247,11 @@ fun callPortRaw(port: String, payloadJson: String, binOverride: String? = null):
 }
 
 private fun parseEnvelopeValue(raw: String): JsonVal {
-    val env = JsonParser(raw).parse().asObj()
+    val env = try {
+        JsonParser(raw).parse().asObj()
+    } catch (ex: Exception) {
+        throw RuntimeException("$BINARY emitted invalid JSON output: ${ex.message ?: ex}", ex)
+    }
     return when (val status = env.req("status").asStr()) {
         "ok" -> env.req("value")
         "err" -> {

@@ -32,8 +32,8 @@ impl Generator for CSharpVectorsGenerator {
             let method = to_pascal(&port.name);
             writeln!(
                 out,
-                "            {:?} => JsonSerializer.Serialize(PolyCoreClient.{method}(JsonSerializer.Deserialize<{}>(inputJson)!, bin)),",
-                port.name, port.input
+                "            {:?} => JsonSerializer.Serialize(PolyCoreClient.{method}(JsonSerializer.Deserialize(inputJson, PolyCoreJsonContext.Default.{})!, bin), PolyCoreJsonContext.Default.{}),",
+                port.name, port.input, port.output
             )
             .unwrap();
         }

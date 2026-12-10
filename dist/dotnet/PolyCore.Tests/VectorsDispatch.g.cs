@@ -12,8 +12,8 @@ internal static class VectorsDispatch
     {
         return port switch
         {
-            "add" => JsonSerializer.Serialize(PolyCoreClient.Add(JsonSerializer.Deserialize<AddRequest>(inputJson)!, bin)),
-            "echo" => JsonSerializer.Serialize(PolyCoreClient.Echo(JsonSerializer.Deserialize<EchoRequest>(inputJson)!, bin)),
+            "add" => JsonSerializer.Serialize(PolyCoreClient.Add(JsonSerializer.Deserialize(inputJson, PolyCoreJsonContext.Default.AddRequest)!, bin), PolyCoreJsonContext.Default.AddResponse),
+            "echo" => JsonSerializer.Serialize(PolyCoreClient.Echo(JsonSerializer.Deserialize(inputJson, PolyCoreJsonContext.Default.EchoRequest)!, bin), PolyCoreJsonContext.Default.EchoResponse),
             _ => throw new InvalidOperationException($"unknown port in vector: {port}"),
         };
     }

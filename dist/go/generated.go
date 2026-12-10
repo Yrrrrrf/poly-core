@@ -34,11 +34,18 @@ func (b ByteArray) MarshalJSON() ([]byte, error) {
 }
 
 func (b *ByteArray) UnmarshalJSON(data []byte) error {
-	var nums []uint8
+	var nums []uint16
 	if err := json.Unmarshal(data, &nums); err != nil {
 		return err
 	}
-	*b = ByteArray(nums)
+	out := make(ByteArray, len(nums))
+	for i, v := range nums {
+		if v > 255 {
+			return fmt.Errorf("byte value %d out of range", v)
+		}
+		out[i] = byte(v)
+	}
+	*b = out
 	return nil
 }
 

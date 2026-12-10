@@ -30,7 +30,7 @@ impl Generator for GoShimGenerator {
         writeln!(out, "const Binary = {:?}\n", ir.binary).unwrap();
         writeln!(
             out,
-            "// ByteArray marshals/unmarshals as a JSON number array `[0, 1, 255]` to match Rust `Vec<u8>`\n// (Go's default `[]byte` uses base64 strings).\ntype ByteArray []byte\n\nfunc (b ByteArray) MarshalJSON() ([]byte, error) {{\n\tif b == nil {{\n\t\treturn []byte(\"[]\"), nil\n\t}}\n\tnums := make([]uint16, len(b))\n\tfor i, v := range b {{\n\t\tnums[i] = uint16(v)\n\t}}\n\treturn json.Marshal(nums)\n}}\n\nfunc (b *ByteArray) UnmarshalJSON(data []byte) error {{\n\tvar nums []uint8\n\tif err := json.Unmarshal(data, &nums); err != nil {{\n\t\treturn err\n\t}}\n\t*b = ByteArray(nums)\n\treturn nil\n}}\n"
+            "// ByteArray marshals/unmarshals as a JSON number array `[0, 1, 255]` to match Rust `Vec<u8>`\n// (Go's default `[]byte` uses base64 strings).\ntype ByteArray []byte\n\nfunc (b ByteArray) MarshalJSON() ([]byte, error) {{\n\tif b == nil {{\n\t\treturn []byte(\"[]\"), nil\n\t}}\n\tnums := make([]uint16, len(b))\n\tfor i, v := range b {{\n\t\tnums[i] = uint16(v)\n\t}}\n\treturn json.Marshal(nums)\n}}\n\nfunc (b *ByteArray) UnmarshalJSON(data []byte) error {{\n\tvar nums []uint16\n\tif err := json.Unmarshal(data, &nums); err != nil {{\n\t\treturn err\n\t}}\n\tout := make(ByteArray, len(nums))\n\tfor i, v := range nums {{\n\t\tif v > 255 {{\n\t\t\treturn fmt.Errorf(\"byte value %d out of range\", v)\n\t\t}}\n\t\tout[i] = byte(v)\n\t}}\n\t*b = out\n\treturn nil\n}}\n"
         )
         .unwrap();
         writeln!(

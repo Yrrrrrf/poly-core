@@ -29,6 +29,13 @@ pub fn expand_wire(input: DeriveInput) -> syn::Result<TokenStream> {
         ));
     };
 
+    if named.named.is_empty() {
+        return Err(syn::Error::new(
+            named.span(),
+            "`#[derive(Wire)]` structs must have at least one field (Kotlin forbids 0-field data classes)",
+        ));
+    }
+
     let mut field_entries = Vec::with_capacity(named.named.len());
     for field in &named.named {
         validate_type(&field.ty, TypeContext::Field)?;

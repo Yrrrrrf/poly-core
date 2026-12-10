@@ -32,10 +32,38 @@ impl IrManifest {
             ));
         }
 
+        if self.binary.trim().is_empty() {
+            return Err("IR `binary` name cannot be empty".to_owned());
+        }
+
         let mut type_names = HashSet::new();
         for ty in &self.types {
+            if !is_valid_ident(&ty.name) {
+                return Err(format!("invalid type identifier `{}` in IR", ty.name));
+            }
+            if ty.fields.is_empty() {
+                return Err(format!(
+                    "type `{}` has 0 fields (empty records are not portable to Kotlin data classes)",
+                    ty.name
+                ));
+            }
             if !type_names.insert(ty.name.as_str()) {
                 return Err(format!("duplicate type `{}` in IR", ty.name));
+            }
+            let mut field_names = HashSet::new();
+            for field in &ty.fields {
+                if !is_valid_ident(&field.name) {
+                    return Err(format!(
+                        "invalid field identifier `{}.{}` in IR",
+                        ty.name, field.name
+                    ));
+                }
+                if !field_names.insert(field.name.as_str()) {
+                    return Err(format!(
+                        "duplicate field `{}.{}` in IR",
+                        ty.name, field.name
+                    ));
+                }
             }
         }
 
@@ -50,6 +78,15 @@ impl IrManifest {
 
         let mut port_names = HashSet::new();
         for port in &self.ports {
+            if !is_valid_ident(&port.name) {
+                return Err(format!("invalid port identifier `{}` in IR", port.name));
+            }
+            if !is_valid_ident(&port.error) {
+                return Err(format!(
+                    "invalid error identifier `{}` on port `{}`",
+                    port.error, port.name
+                ));
+            }
             if !port_names.insert(port.name.as_str()) {
                 return Err(format!("duplicate port `{}` in IR", port.name));
             }
@@ -227,7 +264,13 @@ impl LatticeType {
             "String" => Ok(Self::String),
             _ => {
                 if let Some(inner) = strip_balanced_generic(s, "Option")? {
-                    return Ok(Self::Option(Box::new(Self::parse(inner)?)));
+                    let parsed = Self::parse(inner)?;
+                    if matches!(parsed, Self::Option(_)) {
+                        return Err(format!(
+                            "nested `Option<Option<...>>` in `{s}` is banned (collapses to null in JSON and fails Kotlin/C# compilation)"
+                        ));
+                    }
+                    return Ok(Self::Option(Box::new(parsed)));
                 }
                 if let Some(inner) = strip_balanced_generic(s, "Vec")? {
                     let elem = Self::parse(inner)?;
@@ -330,6 +373,7 @@ mod tests {
     #[test]
     fn rejects_banned_and_malformed_types() {
         assert!(LatticeType::parse("u64").is_err());
+        assert!(LatticeType::parse("Option<Option<i32>>").is_err());
         assert!(LatticeType::parse("HashMap<i32, String>").is_err());
         assert!(LatticeType::parse("std::string::String").is_err());
         assert!(LatticeType::parse("Vec<i32").is_err());

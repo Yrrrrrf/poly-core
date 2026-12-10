@@ -78,9 +78,11 @@ func init() { bundledExecutable = nativeBinary }
             ^install -m 755 $bin ($stage | path join "bin" "polyc")
         }
         "dotnet" => {
-            mkdir ($stage | path join "runtimes" "linux-x64" "native")
-            cp -r ($repo | path join "dist" "dotnet" "PolyCore") $stage
-            ^install -m 755 $bin ($stage | path join "runtimes" "linux-x64" "native" "polyc")
+            let proj = ($stage | path join "PolyCore")
+            mkdir ($proj | path join "runtimes" "linux-x64" "native")
+            cp ($repo | path join "dist" "dotnet" "PolyCore" "PolyCore.csproj") $proj
+            cp ($repo | path join "dist" "dotnet" "PolyCore" "Generated.g.cs") $proj
+            ^install -m 755 $bin ($proj | path join "runtimes" "linux-x64" "native" "polyc")
         }
     }
 

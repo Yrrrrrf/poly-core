@@ -87,6 +87,7 @@ pub fn validate_port_fn(func: &ItemFn) -> syn::Result<PortMeta> {
         ));
     };
     ensure_named_record(ok_ty, "port output")?;
+    ensure_named_record(err_ty, "port error")?;
 
     Ok(PortMeta {
         input: type_to_ir_string(arg_types[0]),
@@ -339,7 +340,18 @@ fn validate_unary_generic(
         ));
     }
     match ab.args.first().unwrap() {
-        GenericArgument::Type(inner) => validate_type(inner, TypeContext::Field),
+        GenericArgument::Type(inner) => {
+            if name == "Option"
+                && let Type::Path(tp) = inner
+                && tp.path.segments.last().is_some_and(|s| s.ident == "Option")
+            {
+                return Err(syn::Error::new(
+                    inner.span(),
+                    "nested `Option<Option<T>>` is banned by the poly-core Type Lattice (collapses to `null` in JSON and fails Kotlin/C# compilation)",
+                ));
+            }
+            validate_type(inner, TypeContext::Field)
+        }
         other => Err(syn::Error::new(
             other.span(),
             format!("`{name}` argument must be a type"),

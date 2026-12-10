@@ -114,7 +114,7 @@ def _call_port(port: str, payload: dict[str, Any], bin_path: str | None = None) 
     exe = _resolve_bin(bin_path)
     proc = subprocess.run(
         [exe, "call", port, "--json"],
-        input=json.dumps(payload),
+        input=json.dumps(payload, allow_nan=False),
         text=True,
         encoding="utf-8",
         capture_output=True,

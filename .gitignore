@@ -3,8 +3,9 @@
 !.gitignore
 
 
-# lock files (from various package managers)
+# lock files (keep Cargo.lock for binary crates & :ro container builds)
 *.lock
+!Cargo.lock
 
 # generated files
 /target
