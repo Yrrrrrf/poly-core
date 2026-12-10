@@ -19,4 +19,4 @@ The engine at the center of the [polyglot-core](https://github.com/Yrrrrrf/poly-
 * No dependency on any face crate (`poly-core`, and later `poly-core/cli`, `poly-core/wasm`, `poly-core/python`, `poly-core/go`).
 * Stateless and total: input in, output out, every call.
 
-See [`docs/CORE_SPEC_V01.md`](../../docs/CORE_SPEC_V01.md) for the full design rationale.
+See [`docs/architecture.html`](../../docs/architecture.html) for the full design rationale.

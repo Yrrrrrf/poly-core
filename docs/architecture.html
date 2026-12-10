@@ -1,0 +1,222 @@
+<style>
+  #pc {
+    --ink:   var(--color-text-primary, #16181d);
+    --ink2:  var(--color-text-secondary, #4c515c);
+    --ink3:  var(--color-text-tertiary, #82889a);
+    --bg2:   var(--color-background-secondary, #f6f7f9);
+    --line:  var(--color-border-tertiary, rgba(0,0,0,.12));
+    --mono:  var(--font-mono, ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace);
+    --sans:  -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+    --core:  #3E4C59;
+    --ir:    #7F77DD;
+    --gen:   #6B6376;
+    --inp:   #D85A30;
+    --sub:   #96631A;
+    --ok:    #1D9E75;
+    --no:    #D4537E;
+    font-family: var(--sans); color: var(--ink); padding: 1rem 0;
+    container-type: inline-size;
+  }
+  @media (prefers-color-scheme: dark) {
+    #pc { --core:#9BB0C4; --ir:#AFA9EC; --gen:#B0A7BC; --inp:#F0997B;
+          --sub:#D7A94E; --ok:#5DCAA5; --no:#ED93B1; }
+  }
+
+  #pc h2 { margin:0 0 4px; font-size:21px; font-weight:550; letter-spacing:-.01em; }
+  #pc .lede { margin:0 0 22px; font-size:13px; color:var(--ink2); line-height:1.6; max-width:64ch; }
+  #pc h3 {
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--ink3); font-weight:400; margin:30px 0 12px;
+    padding-bottom:6px; border-bottom:0.5px solid var(--line);
+  }
+  #pc code { font-family:var(--mono); font-size:.9em; }
+  #pc b { font-weight:550; }
+
+  #pc .laws { display:grid; gap:8px; }
+  #pc .law {
+    display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:baseline;
+    padding:11px 14px; background:var(--bg2);
+    border:0.5px solid var(--line); border-left:2px solid var(--core); border-radius:0;
+  }
+  #pc .law .k { font-family:var(--mono); font-size:11px; color:var(--core); white-space:nowrap; }
+  #pc .law .v { font-size:12.5px; color:var(--ink2); line-height:1.55; }
+
+  #pc .flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; font-size:12px; }
+  #pc .step {
+    flex:1 1 120px; padding:10px 12px; border:0.5px solid var(--line);
+    border-radius:8px; background:var(--bg2); border-top:2px solid var(--c,var(--ink3));
+  }
+  #pc .step .t { font-family:var(--mono); font-size:11.5px; color:var(--ink); display:block; margin-bottom:3px; }
+  #pc .step .s { font-size:11px; color:var(--ink3); line-height:1.45; }
+
+  #pc pre.tree {
+    font-family:var(--mono); font-size:12px; line-height:1.7; margin:0;
+    background:var(--bg2); border:0.5px solid var(--line); border-radius:12px;
+    padding:14px; overflow-x:auto; white-space:pre;
+  }
+  #pc .g { color:var(--ink3); }
+  #pc .n { color:var(--ink); font-weight:550; }
+  #pc .f { color:var(--ink2); }
+  #pc .c { color:var(--ink3); }
+
+  #pc .lanes { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @container (max-width:640px) { #pc .lanes { grid-template-columns:1fr; } }
+  #pc .lane { border:0.5px solid var(--line); border-radius:12px; padding:14px 16px; background:var(--bg2); }
+  #pc .lane > .hd { font-size:14px; font-weight:550; margin:0 0 2px; }
+  #pc .lane > .sub { font-size:11.5px; color:var(--ink3); margin:0 0 12px; line-height:1.5; }
+  #pc .lane .row { padding:8px 0; border-top:0.5px solid var(--line); font-size:12px; color:var(--ink2); line-height:1.5; }
+  #pc .lane .row .h { font-family:var(--mono); font-size:11.5px; color:var(--ink); display:block; }
+
+  #pc .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @container (max-width:640px) { #pc .grid2 { grid-template-columns:1fr; } }
+  #pc .pill {
+    display:inline-block; font-family:var(--mono); font-size:11px; padding:2px 7px;
+    border:0.5px solid var(--line); border-radius:4px; margin:0 4px 5px 0; color:var(--ink2);
+  }
+  #pc .pill.y { border-color:var(--ok); color:var(--ok); }
+  #pc .banned { margin:0; font-size:12px; color:var(--ink2); padding-left:18px; }
+  #pc .banned li { margin-bottom:7px; line-height:1.5; }
+  #pc .banned code { color:var(--no); }
+
+  #pc table { width:100%; border-collapse:collapse; font-size:12px; }
+  #pc th {
+    text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink3); font-weight:400;
+    padding:0 10px 7px 0; border-bottom:0.5px solid var(--line);
+  }
+  #pc td { padding:8px 10px 8px 0; border-bottom:0.5px solid var(--line); color:var(--ink2); vertical-align:top; line-height:1.5; }
+  #pc td:first-child { font-family:var(--mono); font-size:11.5px; color:var(--ink); white-space:nowrap; }
+  #pc .tag { font-family:var(--mono); font-size:10px; padding:1px 5px; border:0.5px solid currentColor; border-radius:3px; }
+  #pc .tag.have { color:var(--ok); }
+  #pc .tag.need { color:var(--sub); }
+</style>
+
+<div id="pc">
+  <h2>poly-core — target architecture</h2>
+  <p class="lede">
+    One engine, one IR, two delivery lanes. Every language is reachable through the
+    subprocess lane on day one; individual languages get upgraded to in-process later
+    without the caller noticing.
+  </p>
+
+  <h3>The three laws</h3>
+  <div class="laws">
+    <div class="law"><span class="k">direction</span><span class="v">
+      Arrows only point inward. <code>core</code> depends on nothing in this repo; no face imports another face.
+      A face that contains a <i>decision</i> is a bug.</span></div>
+    <div class="law"><span class="k">stateless</span><span class="v">
+      Ports are stateless functions. No handles, no <code>Arc</code>, no objects — the subprocess lane cannot
+      represent them, and <b>statelessness is what keeps the two lanes equivalent</b>.</span></div>
+    <div class="law"><span class="k">lattice</span><span class="v">
+      A port signature may only use types in the lattice below. Step outside it and you get a per-language
+      special case, which is drift — the thing this repo exists to prevent.</span></div>
+  </div>
+
+  <h3>Pipeline</h3>
+  <div class="flow">
+    <div class="step" style="--c:var(--core)"><span class="t">src/core</span><span class="s">pure logic · <code>#[port]</code> · <code>#[derive(Wire)]</code> · zero binding deps</span></div>
+    <div class="step" style="--c:var(--ir)"><span class="t">ports.json</span><span class="s">the IR · committed and diffed · a change here is a contract change</span></div>
+    <div class="step" style="--c:var(--gen)"><span class="t">poly-core-codegen</span><span class="s">one <code>Generator</code> impl per target · plain library, unit-testable</span></div>
+    <div class="step" style="--c:var(--inp)"><span class="t">in-process lane</span><span class="s">wasm-bindgen · pyo3 · uniffi</span></div>
+    <div class="step" style="--c:var(--sub)"><span class="t">subprocess lane</span><span class="s">one binary · a shim per ecosystem</span></div>
+  </div>
+
+  <h3>Workspace</h3>
+  <pre class="tree"><span class="n">poly-core/</span>
+<span class="g">├── </span><span class="f">Cargo.toml</span><span class="c">   workspace · every crate listed explicitly</span>
+<span class="g">├── </span><span class="f">justfile</span><span class="c">     + scripts/*.just · scripts/{parity,build}.nu</span>
+<span class="g">├── </span><span class="f">ports.json</span><span class="c">   generated from core, committed, diffed in CI</span>
+<span class="g">├── </span><span class="n">vectors/</span><span class="c">     input/ + expected/ — replayed against every face</span>
+<span class="g">├── </span><span class="n">dist/</span><span class="c">        python/ npm/ go/ — packaging only, no logic</span>
+<span class="g">└── </span><span class="n">src/</span>
+<span class="g">    │</span>
+<span class="g">    ├── </span><span class="n">core/</span><span class="c">              pkg polyglot-core — the engine</span>
+<span class="g">    │   └── src/</span><span class="f">lib.rs contract.rs diagnostic.rs port.rs pipeline/</span>
+<span class="g">    │</span>
+<span class="g">    ├── </span><span class="n">poly-core-macros/</span><span class="c">  proc-macro · validates, emits IR, nothing else</span>
+<span class="g">    │   └── src/</span><span class="f">lib.rs port/ wire/ lattice.rs</span>
+<span class="g">    │   └── tests/ui/</span><span class="c">      trybuild — the error messages are the API</span>
+<span class="g">    │</span>
+<span class="g">    ├── </span><span class="n">poly-core-codegen/</span><span class="c"> plain lib · reads ports.json, writes files</span>
+<span class="g">    │   └── src/</span><span class="f">generator.rs registry.rs emit/{wasm,pyo3,uniffi,shim}.rs</span>
+<span class="g">    │</span>
+<span class="g">    ├── </span><span class="n">poly-core/</span><span class="c">         the faces · one file per language, cfg-gated</span>
+<span class="g">    │   └── src/</span><span class="f">lib.rs face/{wasm,python,go}.rs</span>
+<span class="g">    │</span>
+<span class="g">    └── </span><span class="n">poly-cli/</span><span class="c">          its own crate · the only one with miette "fancy"</span>
+<span class="g">        ├── src/bin/</span><span class="f">polyc.rs</span><span class="c">  runtime · tiny · embedded in every package</span>
+<span class="g">        └── src/bin/</span><span class="f">poly.rs</span><span class="c">   dev tool · gen, build, doctor · never shipped</span></pre>
+
+  <h3>The two lanes</h3>
+  <div class="lanes">
+    <div class="lane" style="border-top:2px solid var(--inp)">
+      <p class="hd">In-process</p>
+      <p class="sub">Nanoseconds. Native types. Costs a binding stack and a toolchain per language.</p>
+      <div class="row"><span class="h">wasm-bindgen 0.2.127</span>browser, node, deno. Permanent — uniffi ships no WASM generator, so this is never redundant.</div>
+      <div class="row"><span class="h">pyo3 0.29.x</span>python as a native extension module, built by maturin.</div>
+      <div class="row"><span class="h">uniffi 0.31.x</span>go, kotlin, swift, ruby from one surface. Kotlin and Swift are nearly free once Go works.</div>
+      <div class="row"><span class="h">cannot be staged</span>the browser has no subprocess, so wasm must be real from day one if glyph is the proof case.</div>
+    </div>
+    <div class="lane" style="border-top:2px solid var(--sub)">
+      <p class="hd">Subprocess</p>
+      <p class="sub">Milliseconds. JSON over stdio. Zero binding deps, reaches every ecosystem.</p>
+      <div class="row"><span class="h">polyc</span>one binary, cross-compiled to five platform targets.</div>
+      <div class="row"><span class="h">shim per ecosystem</span>~40 lines that locate the right binary and exec it. Wheel, npm package, gem, go module.</div>
+      <div class="row"><span class="h">same install command</span><code>pip install poly-core</code> works in either lane. Upgrading a language to in-process is invisible to the caller.</div>
+      <div class="row"><span class="h">ship this first</span>one binary plus a shim generator is a complete product. FFI becomes an optimisation, not a prerequisite.</div>
+    </div>
+  </div>
+
+  <h3>Type lattice</h3>
+  <div class="grid2">
+    <div>
+      <p style="font-size:12px;color:var(--ink2);margin:0 0 10px;line-height:1.55">
+        The intersection of uniffi, pyo3, wasm-bindgen and JSON. <code>#[port]</code> rejects anything
+        outside it at compile time — that validation is worth writing before any generator exists.</p>
+      <span class="pill y">bool</span><span class="pill y">i8 i16 i32</span><span class="pill y">u8 u16 u32</span><span class="pill y">f32 f64</span><span class="pill y">String</span><span class="pill y">Vec&lt;u8&gt;</span><span class="pill y">Option&lt;T&gt;</span><span class="pill y">Vec&lt;T&gt;</span><span class="pill y">HashMap&lt;String,V&gt;</span><span class="pill y">record</span><span class="pill y">enum</span><span class="pill y">Result&lt;T,E&gt;</span><span class="pill y">()</span>
+    </div>
+    <div>
+      <ul class="banned">
+        <li><code>u64</code> <code>i64</code> — JS numbers are f64. Anything past 2⁵³ silently loses precision on a JSON round-trip.</li>
+        <li><code>SystemTime</code> <code>Duration</code> — uniffi has them, wasm-bindgen doesn't. Use i64 millis or ISO-8601.</li>
+        <li><code>HashSet</code> — no UDL spelling.</li>
+        <li><code>&amp;[u8]</code> — argument position only, cannot nest or be returned.</li>
+        <li>tuple structs, tuple variants — uniffi records and enum variants require named fields.</li>
+        <li><code>Arc</code>, objects, <code>&amp;mut self</code> — breaks lane equivalence. See law two.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Pins and ceilings</h3>
+  <table>
+    <tr><th>Pin</th><th>Set by</th><th>Consequence</th></tr>
+    <tr><td>uniffi = "=0.31"</td><td>uniffi-bindgen-go</td><td>the slowest generator caps the whole workspace, not crates.io latest. Adding C# would lower it further.</td></tr>
+    <tr><td>wasm-bindgen 0.2.127</td><td>CLI/crate lockstep</td><td>the <code>wasm-bindgen-cli</code> binary must exactly equal the crate version or it refuses the .wasm.</td></tr>
+    <tr><td>syn 3</td><td>poly-core-macros</td><td>bump from 2 now, while the macro is still small.</td></tr>
+    <tr><td>features exclusive</td><td>pyo3 + wasm-bindgen</td><td>both want <code>cdylib</code> on different targets. <code>--all-features</code> can never compile — check loops one feature at a time, guarded by <code>compile_error!</code>.</td></tr>
+    <tr><td>miette "fancy"</td><td>poly-cli only</td><td>library crates depend on miette without it; core returns concrete <code>CoreError</code>, never <code>Report</code>.</td></tr>
+  </table>
+
+  <h3>just recipes</h3>
+  <pre class="tree"><span class="n">just ports</span><span class="c">          regenerate ports.json and diff it — a changed IR is a contract change</span>
+<span class="n">just gen &lt;lang&gt;</span><span class="c">     run one Generator over the IR</span>
+<span class="n">just build &lt;target&gt;</span><span class="c"> one feature, one toolchain, one artifact</span>
+<span class="n">just parity</span><span class="c">         replay every vector through every built face</span>
+<span class="n">just ci</span><span class="c">             fmt → lint → types → test → parity</span>
+<span class="g">
+⚠  cross-compilation is the unglamorous risk. Go does this for free;
+   Rust needs cargo-zigbuild or cross, and glibc versioning will bite.</span></pre>
+
+  <h3>Supporting skills</h3>
+  <table>
+    <tr><th>Skill</th><th>Status</th><th>Used for</th></tr>
+    <tr><td>macros</td><td><span class="tag have">have</span></td><td>the <code>Generator</code> trait plus a zero-dep <code>register!</code> fan-out — trait for behaviour, macro only for the dispatch table.</td></tr>
+    <tr><td>miette</td><td><span class="tag have">have</span></td><td>lattice rejection messages, <code>CoreError</code> spans, <code>JSONReportHandler</code> behind <code>--json</code>.</td></tr>
+    <tr><td>pyo3</td><td><span class="tag have">have</span></td><td>the in-process python lane; its packaging file also covers maturin.</td></tr>
+    <tr><td>uniffi</td><td><span class="tag have">have</span></td><td>go, kotlin, swift, ruby — and the source of the version ceiling above.</td></tr>
+    <tr><td>wasm-bindgen</td><td><span class="tag have">have</span></td><td>the browser face, which nothing else can replace.</td></tr>
+    <tr><td>serde</td><td><span class="tag need">need</span></td><td><b>highest value.</b> Enum tagging, rename_all, deny_unknown_fields, forward-compat. This <i>is</i> the wire contract — changing it later breaks five ecosystems at once.</td></tr>
+    <tr><td>clap</td><td><span class="tag need">need</span></td><td>poly-cli, and the shape the CLI generator has to emit.</td></tr>
+    <tr><td>insta + trybuild</td><td><span class="tag need">need</span></td><td>snapshot-testing generated files and macro errors. Not urgent until the second generator exists.</td></tr>
+  </table>
+</div>

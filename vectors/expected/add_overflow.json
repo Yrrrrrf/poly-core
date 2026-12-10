@@ -1,0 +1,7 @@
+{
+  "status": "err",
+  "error": {
+    "code": "poly_core::math::overflow",
+    "message": "integer overflow adding 2147483647 and 1"
+  }
+}

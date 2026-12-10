@@ -21,4 +21,8 @@ menu:
 [group('meta')]
 _banner msg:
     #!/usr/bin/env nu
-    ^gum style --foreground 212 --border rounded --padding "0 2" "{{msg}}"
+    if (which gum | is-not-empty) {
+        ^gum style --foreground 212 --border rounded --padding "0 2" "{{msg}}"
+    } else {
+        print "{{msg}}"
+    }

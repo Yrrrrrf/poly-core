@@ -12,3 +12,8 @@ test-name name:
 [group('test')]
 test-doc:
     cargo test --workspace --all-features --doc
+
+# Replay every parity vector (`vectors/`) against built faces.
+[group('test')]
+parity:
+    nu scripts/parity.nu

@@ -1,0 +1,7 @@
+{
+  "port": "add",
+  "input": {
+    "left": 2,
+    "right": 2
+  }
+}

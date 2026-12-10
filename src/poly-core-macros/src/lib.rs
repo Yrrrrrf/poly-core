@@ -1,18 +1,24 @@
-//! `poly-core-macros` — proc-macros for polyglot-core.
+//! `poly-core-macros` — procedural macros for `poly-core`.
 //!
 //! Kept in their own crate on purpose: proc-macros compile as a separate
 //! crate type and must never carry domain logic — that stays in `core`.
+
+mod lattice;
 
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{ItemFn, parse_macro_input};
 
-/// Marks a `core` function as a port a surface can call.
+/// Marks a `core` function as a stateless port callable by every face.
 ///
-/// Currently a passthrough — the seed for future surface codegen
-/// (see `docs/CORE_SPEC_V01.md` §3), not a working generator yet.
+/// Validates at compile time that the function obeys Law 2 (stateless,
+/// synchronous, monomorphic) and Law 3 (all argument and return types stay
+/// within the poly-core Type Lattice).
 #[proc_macro_attribute]
 pub fn port(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as ItemFn);
+    if let Err(err) = lattice::validate_port_fn(&input) {
+        return err.to_compile_error().into();
+    }
     quote! { #input }.into()
 }

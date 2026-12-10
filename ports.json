@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "package": "polyglot-core",
+  "version": "0.0.2",
+  "binary": "polyc",
+  "types": [
+    {
+      "name": "AddRequest",
+      "doc": "Input payload for the `add` port.",
+      "fields": [
+        {
+          "name": "left",
+          "ty": "i32"
+        },
+        {
+          "name": "right",
+          "ty": "i32"
+        }
+      ]
+    },
+    {
+      "name": "AddResponse",
+      "doc": "Output payload for the `add` port.",
+      "fields": [
+        {
+          "name": "sum",
+          "ty": "i32"
+        }
+      ]
+    }
+  ],
+  "ports": [
+    {
+      "name": "add",
+      "doc": "Adds two 32-bit signed integers with checked overflow.",
+      "input": "AddRequest",
+      "output": "AddResponse",
+      "error": "CoreError"
+    }
+  ]
+}

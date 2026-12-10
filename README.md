@@ -15,10 +15,10 @@
 
 ## 🚦 Getting Started
 
-### Build the workspace
+### Build & verify the workspace
 
 ```bash
-cargo build
+just ci
 ```
 
 ### Use it as a Rust library
@@ -27,66 +27,55 @@ cargo build
 use poly_core::prelude::*;
 ```
 
-## Three pieces
-
-- **[`core`](./src/core)** — the engine. A simple, language-agnostic core that adapts to whatever code generation a face needs (see [`docs/polyglot-lang-map.html`](./docs/polyglot-lang-map.html) for the interop map this generalizes). No I/O, no FFI, no state.
-- **[`poly-core`](./src/poly-core)** — the faces. Each language's implementation lives here as a local sub-crate — for now just its own `lib.rs` as the Rust-native face; `cli`, `wasm`, `python`, `go` land here as they're built.
-- **[`core-macros`](./src/core-macros)** — the macros. Proc-macro codegen helpers, kept in their own crate so they can never smuggle domain logic in with them.
-
-## Directory Structure
-
-```
-poly-core/
-├── README.md
-├── LICENSE
-├── Cargo.toml               # workspace manifest
-├── docs/
-│   ├── MANIFEST.md          # the why
-│   ├── CORE_SPEC_V01.md     # the how (full design + phased plan)
-│   └── polyglot-lang-map.html
-└── src/
-    ├── core/                 # the engine — language-agnostic, adapts to any codegen
-    │   ├── README.md
-    │   ├── Cargo.toml
-    │   └── src/
-    │       └── lib.rs
-    ├── core-macros/          # proc-macros — kept separate from domain logic on purpose
-    │   ├── README.md
-    │   ├── Cargo.toml
-    │   └── src/
-    │       └── lib.rs
-    └── poly-core/            # the faces — one local sub-crate per language
-        ├── README.md
-        ├── Cargo.toml
-        └── src/
-            └── lib.rs        # the Rust-native face (prelude), the only face so far
-```
-
-## Crates
+## Workspace Architecture (`v0.0.2`)
 
 | Crate | Responsibility | Consumes |
 |---|---|---|
-| [`core`](./src/core) | The engine — all domain logic, as pure functions over a shared wire contract. | Nothing in this repo. |
-| [`poly-core`](./src/poly-core) | The Rust-native face (prelude) + the home for every other language's face. | `core` |
-| [`core-macros`](./src/core-macros) | Proc-macro codegen helpers, kept separate from logic. | Nothing yet — not wired into any face. |
+| [`src/core`](./src/core) (`polyglot-core`) | The engine — pure, stateless domain logic, frozen wire contract, concrete `CoreError`, static IR export. | `poly-core-macros` |
+| [`src/poly-core-macros`](./src/poly-core-macros) | Proc-macros — compile-time Type Lattice validation (`#[port]`), never domain logic. | Nothing in this repo. |
+| [`src/poly-core-codegen`](./src/poly-core-codegen) | Pure, unit-testable generator — reads `ports.json`, emits target shims & faces. | Nothing in this repo. |
+| [`src/poly-core`](./src/poly-core) | The faces — Rust-native `prelude` + future cfg-gated in-process faces (`wasm`, `python`, `uniffi`). | `polyglot-core` |
+| [`src/poly-cli`](./src/poly-cli) | `polyc` (universal subprocess runtime, the only crate with `miette/fancy`) and `poly` (`ir`/`gen` dev tool). | `polyglot-core`, `poly-core-codegen` |
+
+## Directory Structure
+
+```text
+poly-core/
+├── Cargo.toml                 # workspace manifest (axion-style centralized deps & profiles)
+├── justfile                   # command runner front door (`just ci`)
+├── ports.json                 # committed IR exported by `just ports`
+├── vectors/                   # parity vectors (input/ + expected/) replayed against every face
+├── dist/                      # generated zero-dep subprocess shims (typescript, python, ...)
+├── docs/
+│   ├── MANIFEST.md            # the why
+│   ├── architecture.html      # the target architecture
+│   └── polyglot-lang-map.html
+├── scripts/                   # modular justfiles + parity.nu
+└── src/
+    ├── core/                  # pkg polyglot-core
+    ├── poly-core-macros/      # pkg poly-core-macros (+ trybuild UI tests)
+    ├── poly-core-codegen/     # pkg poly-core-codegen
+    ├── poly-core/             # pkg poly-core (prelude + in-process faces)
+    └── poly-cli/              # pkg poly-cli (bins: polyc, poly)
+```
 
 ## Features
 
-### Current
-- [x] Workspace scaffold: `core`, `core-macros`, `poly-core`
-- [x] A minimal, deliberately trivial core (proves the delivery machinery first)
-- [x] `poly-core`'s Rust-native prelude face
-- [x] Macros kept in their own crate, unused until a real codegen need appears
+### Current (`v0.0.2`)
+- [x] Workspace scaffold aligned with `axion` (`[workspace.package]`, `[workspace.dependencies]`, `[profile.dist]`)
+- [x] Pure, stateless wire contract (`AddRequest`/`AddResponse`) + concrete `CoreError` (`miette` without `fancy`)
+- [x] Compile-time Type Lattice validation in `#[port]` with `trybuild` UI tests
+- [x] Static IR export (`ports.json`) + `poly-core-codegen` (`typescript` & `python` subprocess shims)
+- [x] `poly-cli` (`polyc` universal subprocess floor + `poly ir/gen --check` drift gate)
+- [x] Parity vectors (`vectors/`) replayed against both raw Rust and `polyc` (`just parity`)
 
 ### Planned
-- [ ] Wire contract (shared `serde` request/response types)
-- [ ] `poly-core/cli` — subprocess floor, `clap`-based, any language (`--json` output)
-- [ ] `poly-core/wasm` — browser face via `wasm-bindgen`, consumed by [`glyph`](https://github.com/Yrrrrrf)
-- [ ] `poly-core/python` (PyO3) and `poly-core/go` (UniFFI/CGo) faces
-- [ ] Parity vectors (`vectors/`) replayed against every face
+- [ ] `poly-core` WASM face (`wasm-bindgen`)
+- [ ] Portable container builds (`scripts/native.nu`) & 5-ecosystem packagers (`scripts/pack.nu`)
+- [ ] In-process `pyo3` and `uniffi` faces (Go, Kotlin, Swift)
 - [ ] Port glyph's real lex → parse → analyze → encode pipeline into `core`
 
-See [`docs/MANIFEST.md`](./docs/MANIFEST.md) for the why, and [`docs/CORE_SPEC_V01.md`](./docs/CORE_SPEC_V01.md) for the full design and phased plan.
+See [`docs/MANIFEST.md`](./docs/MANIFEST.md) for the why, and [`docs/architecture.html`](./docs/architecture.html) for the target architecture.
 
 ## 📄 License
 

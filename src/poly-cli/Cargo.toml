@@ -1,0 +1,29 @@
+# src/poly-cli/Cargo.toml (Native `polyc` runtime floor + `poly` dev tool)
+
+[package]
+name = "poly-cli"
+default-run = "polyc"
+version.workspace = true
+edition.workspace = true
+description = "CLI binaries for poly-core: `polyc` (universal subprocess runtime) and `poly` (IR/codegen dev tool)."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords = ["polyglot", "cli", "codegen", "ffi"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "polyc"
+path = "src/bin/polyc.rs"
+
+[[bin]]
+name = "poly"
+path = "src/bin/poly.rs"
+
+[dependencies]
+clap = { workspace = true }
+miette = { workspace = true, features = ["fancy"] }
+poly-core-codegen = { workspace = true }
+polyglot-core = { workspace = true }
+serde_json = { workspace = true }

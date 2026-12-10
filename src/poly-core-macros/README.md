@@ -16,4 +16,4 @@ Depended on only by [`polyglot-core`](../core) — not meant to be pulled in dir
 
 ## Current
 
-* `#[port]` — marks a function as a port a face can call. Currently a passthrough; the seed for real face codegen, not a working generator yet (see [`docs/CORE_SPEC_V01.md`](../../docs/CORE_SPEC_V01.md) §3).
+* `#[port]` — marks a function as a stateless port and validates its signature against the poly-core Type Lattice at compile time (see [`docs/architecture.html`](../../docs/architecture.html)).

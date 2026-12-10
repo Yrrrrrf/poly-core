@@ -1,19 +1,24 @@
+# src/poly-core-macros/Cargo.toml (Proc-macros — lattice validation, never domain logic)
+
 [package]
 name = "poly-core-macros"
-version = { workspace = true }
-edition = { workspace = true }
-repository = "https://github.com/Yrrrrrf/poly-core/tree/main/src/poly-core-macros"
-description = "Proc-macros for polyglot-core, kept separate from domain logic on purpose."
-authors = { workspace = true }
-license = { workspace = true }
-readme = "README.md"
-keywords = { workspace = true }
+version.workspace = true
+edition.workspace = true
+description = "Procedural macros for poly-core (#[port]), kept separate from domain logic on purpose."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords = ["polyglot", "macros", "proc-macro", "codegen"]
 categories = ["development-tools::procedural-macro-helpers"]
 
 [lib]
 proc-macro = true
 
 [dependencies]
-syn = { version = "2", features = ["full"] }
-quote = "1"
-proc-macro2 = "1"
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[dev-dependencies]
+trybuild = { workspace = true }

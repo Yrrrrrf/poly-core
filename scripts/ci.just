@@ -2,7 +2,7 @@
 # rewrites the tree (uses the `*-check` verify-only twins from check.just).
 
 [group('ci')]
-ci: fmt-check lint-check types test && (_banner f"✓ ci green — poly-core {{VERSION}}")
+ci: fmt-check lint-check types test ports-check gen-check parity && (_banner f"✓ ci green — poly-core {{VERSION}}")
 
 # Nuke caches/lockfile and regenerate — the "start fresh" button.
 [group('ci')]

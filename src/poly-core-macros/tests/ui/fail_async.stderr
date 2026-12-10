@@ -1,0 +1,5 @@
+error: `#[port]` functions must be synchronous and stateless (remove `async`)
+ --> tests/ui/fail_async.rs:4:5
+  |
+4 | pub async fn bad_async(x: i32) -> i32 {
+  |     ^^^^^

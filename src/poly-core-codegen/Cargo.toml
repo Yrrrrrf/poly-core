@@ -1,0 +1,20 @@
+# src/poly-core-codegen/Cargo.toml (Pure, synchronous face & shim generator from ports.json)
+
+[package]
+name = "poly-core-codegen"
+version.workspace = true
+edition.workspace = true
+description = "Target face and subprocess shim generator from poly-core's ports.json IR."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords = ["polyglot", "codegen", "ffi", "wasm", "cli"]
+categories = ["development-tools"]
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }

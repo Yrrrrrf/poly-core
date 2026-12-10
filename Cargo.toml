@@ -1,32 +1,65 @@
-# polyglot-core/Cargo.toml (Main workspace manifest)
+# poly-core/Cargo.toml (Main workspace manifest)
+
 [workspace]
-package.version = "0.0.1"
-package.edition = "2024"
-package.authors = ["Fernando Bryan Reza Campos <fer.rezac@outlook.com>"]
-package.license = "MIT"
-package.readme = "README.md"
-package.keywords = ["polyglot", "ffi", "wasm", "core", "cli"]
-
-package.repository = "https://github.com/Yrrrrrf/poly-core"
-
+members = [
+  "src/core",
+  "src/poly-core-macros",
+  "src/poly-core-codegen",
+  "src/poly-core",
+  "src/poly-cli",
+]
 resolver = "3"
 
-members = [
-    "src/core",
-    "src/poly-core-macros",
-    "src/poly-core",
-]
+# Metadata every crate inherits with `<key>.workspace = true`; each crate keeps only its own
+# name, description, keywords and categories.
+[workspace.package]
+version = "0.0.2"
+edition = "2024"
+authors = ["Fernando Bryan Reza Campos <fer.rezac@outlook.com>"]
+license = "MIT"
+repository = "https://github.com/Yrrrrrf/poly-core"
+readme = "README.md"
 
-# * COMPILE OPTIMIZATION ------------------------------------------------------------------------
+[workspace.dependencies]
+# Internal crates: path for the workspace, version for crates.io (the one place to bump it)
+polyglot-core = { path = "src/core", version = "0.0.2" }
+poly-core-macros = { path = "src/poly-core-macros", version = "0.0.2" }
+poly-core-codegen = { path = "src/poly-core-codegen", version = "0.0.2" }
+
+# Serialization and wire contract
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+
+# Error handling and diagnostics
+# Library crates depend on `miette` without `fancy`; only `poly-cli` enables `fancy`.
+miette = "7.6.0"
+thiserror = "2.0.12"
+
+# Proc-macro dependencies
+proc-macro2 = "1.0"
+quote = "1.0"
+syn = { version = "3", features = ["full"] }
+
+# CLI (poly-cli only)
+clap = { version = "4", features = ["derive"] }
+
+# Testing utilities
+pretty_assertions = "1.4.1"
+trybuild = "1"
+
 [profile.dev]
-opt-level = 0  # no optimizations (fastest compile time, slowest runtime)
+opt-level = 0
 
 [profile.dev.package."*"]
-opt-level = 3  # Optimize the dependencies at the highest level
+opt-level = 3
 
-# * Use it only during building to allow maximum optimizations on release builds
 [profile.release]
-opt-level = 3       # Enable full optimizations.
-lto = true          # Enable Link-Time Optimization for a smaller/faster binary.
-codegen-units = 1   # Compile everything in one unit for max optimization (slower compile time).
-strip = true        # Strip debug symbols from the final binary to reduce size.
+lto = "thin"
+
+# Shipped binaries (`polyc`): `cargo build --profile dist`. Slower to build than release,
+# so day-to-day release builds keep thin LTO. (No `codegen-units = 1`: trybuild copies
+# these profiles and cannot read it; set CARGO_PROFILE_DIST_CODEGEN_UNITS=1.)
+[profile.dist]
+inherits = "release"
+lto = "fat"
+strip = true

@@ -1,0 +1,8 @@
+#[test]
+fn port_ui() {
+    let t = trybuild::TestCases::new();
+    t.pass("tests/ui/pass_valid_port.rs");
+    t.compile_fail("tests/ui/fail_u64.rs");
+    t.compile_fail("tests/ui/fail_async.rs");
+    t.compile_fail("tests/ui/fail_arc.rs");
+}

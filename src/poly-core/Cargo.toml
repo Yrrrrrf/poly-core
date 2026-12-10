@@ -1,14 +1,16 @@
+# src/poly-core/Cargo.toml (The faces — Rust-native prelude + cfg-gated in-process faces)
+
 [package]
 name = "poly-core"
-version = { workspace = true }
-edition = { workspace = true }
-repository = "https://github.com/Yrrrrrf/poly-core"
+version.workspace = true
+edition.workspace = true
 description = "One logic. A thousand faces. The unified entry point over polyglot-core's domain logic."
-authors = { workspace = true }
-license = { workspace = true }
-readme = "README.md"
-keywords = { workspace = true }
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords = ["polyglot", "ffi", "wasm", "core"]
 categories = ["development-tools"]
 
 [dependencies]
-polyglot-core = { path = "../core", version = "0.0.1" }
+polyglot-core = { workspace = true }

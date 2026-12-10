@@ -32,4 +32,4 @@ use poly_core::prelude::*;
 * **Housing the per-language faces** as local sub-crates, so a new language is one folder added here, never a change to `core`.
 * **Nothing else.** No logic of its own — see [`docs/MANIFEST.md`](../../docs/MANIFEST.md): "a wrapper that contains a decision is a bug, not a feature."
 
-[`core-macros`](../core-macros) stays independent and is not pulled in here yet — it gets wired in behind a feature flag only once codegen across these faces is real, not speculative.
+[`poly-core-macros`](../poly-core-macros) stays independent and is depended on only by `core` for compile-time lattice validation.

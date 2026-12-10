@@ -1,14 +1,23 @@
+# src/core/Cargo.toml (The engine — pure domain logic and wire contract)
+
 [package]
 name = "polyglot-core"
-version = { workspace = true }
-edition = { workspace = true }
-repository = "https://github.com/Yrrrrrf/poly-core/tree/main/src/core"
-description = "Pure domain logic for polyglot-core — no I/O, no FFI, no state. The single source of truth every surface wraps."
-authors = { workspace = true }
-license = { workspace = true }
-readme = "README.md"
-keywords = { workspace = true }
+version.workspace = true
+edition.workspace = true
+description = "Pure domain logic for poly-core — no I/O, no FFI, no state. The single source of truth every face wraps."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+keywords = ["polyglot", "ffi", "wasm", "core"]
 categories = ["development-tools"]
 
 [dependencies]
-poly-core-macros = { path = "../poly-core-macros", version = "0.0.1" }
+miette = { workspace = true }
+poly-core-macros = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }

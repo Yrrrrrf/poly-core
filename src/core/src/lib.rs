@@ -1,16 +1,43 @@
-// First attempt of a poly-core! A crate that lets u write rust code & gen equivalents in other dest languages!
+//! `polyglot-core` — pure, stateless domain logic and frozen wire contract.
+//!
+//! No I/O, no FFI types, no globals, no `miette/fancy`. Every face in
+//! `poly-core` and `poly-cli` wraps this crate without adding decisions.
 
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+pub mod contract;
+pub mod diagnostic;
+pub mod ir;
+pub mod port;
+
+pub use contract::{AddRequest, AddResponse, WireEnvelope, WireError};
+pub use diagnostic::CoreError;
+pub use ir::{FieldDef, IrManifest, PortDef, TypeDef, export_ir};
+pub use port::{add, dispatch_envelope, dispatch_json};
 
 #[cfg(test)]
 mod tests {
+    use pretty_assertions::assert_eq;
+
     use super::*;
 
     #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+    fn add_happy_path() {
+        let res = add(AddRequest { left: 2, right: 2 }).unwrap();
+        assert_eq!(res, AddResponse { sum: 4 });
+    }
+
+    #[test]
+    fn add_overflow_returns_diagnostic() {
+        let err = add(AddRequest {
+            left: i32::MAX,
+            right: 1,
+        })
+        .unwrap_err();
+        assert_eq!(err.code_str(), "poly_core::math::overflow");
+    }
+
+    #[test]
+    fn dispatch_unknown_port() {
+        let err = dispatch_json("nope", "{}").unwrap_err();
+        assert_eq!(err.code_str(), "poly_core::port::unknown");
     }
 }
