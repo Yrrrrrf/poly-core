@@ -1,19 +1,8 @@
 # poly-core-macros
 
-Proc-macros for the [polyglot-core](https://github.com/Yrrrrrf/poly-core) framework.
+Proc-macros for [poly-core](https://github.com/Yrrrrrf/poly-core), kept separate from domain logic on purpose.
 
-[![GitHub: poly-core](https://img.shields.io/badge/GitHub-poly--core-181717?logo=github)](https://github.com/Yrrrrrf/poly-core/tree/main/src/poly-core-macros)
+## Macros
 
-**Note: Kept in its own crate on purpose.** Proc-macros compile as a distinct crate type (`proc-macro = true`) and must never carry domain logic themselves — that stays in [`core`](../core). Splitting them out keeps that boundary impossible to blur by accident.
-
-Depended on only by [`polyglot-core`](../core) — not meant to be pulled in directly by anything else.
-
-## Overview
-
-`poly-core-macros` is responsible for:
-
-* **Codegen helpers**: attribute/derive macros that reduce boilerplate when wiring a `core` function into one of `poly-core`'s per-language faces (`cli`, `wasm`, `python`, `go` — none built yet).
-
-## Current
-
-* `#[port]` — marks a function as a stateless port and validates its signature against the poly-core Type Lattice at compile time (see [`docs/architecture.html`](../../docs/architecture.html)).
+* `#[port]` — marks a function as a stateless port (`fn name(req: Request) -> Result<Response, Error>`), enforces Law 2 & Law 3 (the Type Lattice) at compile time, and emits static `__POLY_PORT_<NAME>` IR metadata.
+* `#[derive(Wire)]` — validates named record fields against the Type Lattice and emits `const fn wire_spec()` for automatic `ports.json` export.

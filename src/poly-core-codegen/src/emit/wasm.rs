@@ -1,13 +1,14 @@
 //! Generates `src/poly-core/src/face/wasm.rs` directly from `ports.json`.
 //!
-//! Eliminates per-port hand-written WASM wrappers and guarantees Law 1 parity:
-//! deserialization errors return the exact `CoreError::InvalidInput::to_wire()` shape.
+//! Uses `serde_wasm_bindgen::Serializer::json_compatible()` so `HashMap` serializes
+//! as plain JS objects (`Record<string, V>`) and `Option::None` as `null` —
+//! 100% parity with the TypeScript shim.
 
 use std::fmt::Write as _;
 
 use poly_core_ir::IrManifest;
 
-use crate::emit::common::GENERATED_NOTICE;
+use crate::emit::common::{GENERATED_NOTICE, sanitize_line_doc};
 use crate::generator::{CodegenError, GeneratedFile, Generator};
 
 pub struct WasmFaceGenerator;
@@ -26,10 +27,16 @@ impl Generator for WasmFaceGenerator {
         )
         .unwrap();
         writeln!(out, "use polyglot_core::{{CoreError, dispatch_envelope}};").unwrap();
+        writeln!(out, "use serde::Serialize;").unwrap();
         writeln!(out, "use wasm_bindgen::prelude::*;\n").unwrap();
         writeln!(
             out,
-            "fn wire_err_to_js(err: CoreError) -> JsValue {{\n    let wire = err.to_wire();\n    serde_wasm_bindgen::to_value(&wire).unwrap_or_else(|_| JsValue::from_str(&wire.message))\n}}\n"
+            "fn to_json_js<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {{\n    let ser = serde_wasm_bindgen::Serializer::json_compatible();\n    value.serialize(&ser).map_err(|err| {{\n        wire_err_to_js(CoreError::InvalidInput {{\n            message: err.to_string(),\n        }})\n    }})\n}}\n"
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "fn wire_err_to_js(err: CoreError) -> JsValue {{\n    let wire = err.to_wire();\n    let ser = serde_wasm_bindgen::Serializer::json_compatible();\n    wire.serialize(&ser)\n        .unwrap_or_else(|_| JsValue::from_str(&wire.message))\n}}\n"
         )
         .unwrap();
         writeln!(
@@ -40,10 +47,10 @@ impl Generator for WasmFaceGenerator {
 
         for port in &ir.ports {
             writeln!(out).unwrap();
-            writeln!(out, "/// {}", port.doc).unwrap();
+            writeln!(out, "/// {}", sanitize_line_doc(&port.doc)).unwrap();
             writeln!(
                 out,
-                "#[wasm_bindgen]\npub fn {}(req: JsValue) -> Result<JsValue, JsValue> {{\n    let req: polyglot_core::{} = serde_wasm_bindgen::from_value(req).map_err(|err| {{\n        wire_err_to_js(CoreError::InvalidInput {{\n            message: err.to_string(),\n        }})\n    }})?;\n    match polyglot_core::{}(req) {{\n        Ok(resp) => serde_wasm_bindgen::to_value(&resp).map_err(|err| {{\n            wire_err_to_js(CoreError::InvalidInput {{\n                message: err.to_string(),\n            }})\n        }}),\n        Err(err) => Err(wire_err_to_js(err)),\n    }}\n}}",
+                "#[wasm_bindgen]\npub fn {}(req: JsValue) -> Result<JsValue, JsValue> {{\n    let req: polyglot_core::{} = serde_wasm_bindgen::from_value(req).map_err(|err| {{\n        wire_err_to_js(CoreError::InvalidInput {{\n            message: err.to_string(),\n        }})\n    }})?;\n    match polyglot_core::{}(req) {{\n        Ok(resp) => to_json_js(&resp),\n        Err(err) => Err(wire_err_to_js(err)),\n    }}\n}}",
                 port.name, port.input, port.name
             )
             .unwrap();

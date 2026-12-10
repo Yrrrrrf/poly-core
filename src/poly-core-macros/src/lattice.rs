@@ -70,6 +70,7 @@ pub fn validate_port_fn(func: &ItemFn) -> syn::Result<PortMeta> {
             "`#[port]` functions must take exactly one owned request parameter (`fn name(req: Request) -> Result<Response, Error>`)",
         ));
     }
+    ensure_named_record(arg_types[0], "port input")?;
 
     let ReturnType::Type(_, ret_ty) = &sig.output else {
         return Err(syn::Error::new(
@@ -85,12 +86,36 @@ pub fn validate_port_fn(func: &ItemFn) -> syn::Result<PortMeta> {
             "`#[port]` functions must return `Result<Response, Error>`",
         ));
     };
+    ensure_named_record(ok_ty, "port output")?;
 
     Ok(PortMeta {
         input: type_to_ir_string(arg_types[0]),
         output: type_to_ir_string(ok_ty),
         error: type_to_ir_string(err_ty),
     })
+}
+
+fn ensure_named_record(ty: &Type, role: &str) -> syn::Result<()> {
+    if let Type::Path(tp) = ty
+        && tp.qself.is_none()
+        && let Some(seg) = tp.path.segments.last()
+        && matches!(seg.arguments, PathArguments::None)
+    {
+        let ident = seg.ident.to_string();
+        let is_primitive = matches!(
+            ident.as_str(),
+            "bool" | "i8" | "i16" | "i32" | "u8" | "u16" | "u32" | "f32" | "f64" | "String"
+        );
+        if !is_primitive {
+            return Ok(());
+        }
+    }
+    Err(syn::Error::new(
+        ty.span(),
+        format!(
+            "{role} must be a concrete named `#[derive(Wire)]` struct (not a primitive, container, or `()`)"
+        ),
+    ))
 }
 
 fn extract_result_types(ty: &Type) -> Option<(&Type, &Type)> {
@@ -337,7 +362,7 @@ fn validate_result_generic(args: &PathArguments, span: proc_macro2::Span) -> syn
     }
     for arg in &ab.args {
         match arg {
-            GenericArgument::Type(inner) => validate_type(inner, TypeContext::PortSignature)?,
+            GenericArgument::Type(inner) => validate_type(inner, TypeContext::Field)?,
             other => {
                 return Err(syn::Error::new(
                     other.span(),

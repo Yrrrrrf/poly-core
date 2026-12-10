@@ -8,6 +8,9 @@
 
 # generated files
 /target
+dist/out/
+dist/dotnet/**/bin/
+dist/dotnet/**/obj/
 
 # docs & spec files
 # docs

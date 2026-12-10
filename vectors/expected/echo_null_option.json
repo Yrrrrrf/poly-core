@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "value": {
+    "message": "minimal",
+    "count": 0,
+    "note": null,
+    "tags": [],
+    "bytes": [],
+    "scores": {},
+    "meta": {
+      "label": "empty",
+      "enabled": false
+    }
+  }
+}

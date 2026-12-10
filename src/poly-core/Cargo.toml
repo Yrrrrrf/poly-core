@@ -18,12 +18,13 @@ crate-type = ["rlib", "cdylib"]
 [features]
 default = []
 # In-process faces are mutually exclusive (each targets a distinct cdylib ABI).
-wasm = ["dep:wasm-bindgen", "dep:serde-wasm-bindgen", "dep:serde_json"]
+wasm = ["dep:wasm-bindgen", "dep:serde-wasm-bindgen", "dep:serde", "dep:serde_json"]
 python = []
 uniffi = []
 
 [dependencies]
 polyglot-core = { workspace = true }
+serde = { workspace = true, optional = true }
 serde-wasm-bindgen = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }

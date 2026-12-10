@@ -3,17 +3,44 @@ package polycore
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 )
 
 const Binary = "polyc"
+
+// ByteArray marshals/unmarshals as a JSON number array `[0, 1, 255]` to match Rust `Vec<u8>`
+// (Go's default `[]byte` uses base64 strings).
+type ByteArray []byte
+
+func (b ByteArray) MarshalJSON() ([]byte, error) {
+	if b == nil {
+		return []byte("[]"), nil
+	}
+	nums := make([]uint16, len(b))
+	for i, v := range b {
+		nums[i] = uint16(v)
+	}
+	return json.Marshal(nums)
+}
+
+func (b *ByteArray) UnmarshalJSON(data []byte) error {
+	var nums []uint8
+	if err := json.Unmarshal(data, &nums); err != nil {
+		return err
+	}
+	*b = ByteArray(nums)
+	return nil
+}
 
 // bundledExecutable is populated by bundled_<os>_<arch>.go when packaged via `//go:embed`.
 var (
@@ -43,6 +70,41 @@ type AddResponse struct {
 	Sum int32 `json:"sum"`
 }
 
+// Nested metadata record exercising `String` and `bool` lattice fields.
+type EchoMeta struct {
+	Label string `json:"label"`
+	Enabled bool `json:"enabled"`
+}
+
+// Compound input payload exercising every core lattice category: primitives, `Option<T>`, `Vec<T>`, `Vec<u8>`, `HashMap<String, V>`, and nested records.
+type EchoRequest struct {
+	Message string `json:"message"`
+	Count uint32 `json:"count"`
+	Note *string `json:"note"`
+	Tags []string `json:"tags"`
+	Bytes ByteArray `json:"bytes"`
+	Scores map[string]int32 `json:"scores"`
+	Meta EchoMeta `json:"meta"`
+}
+
+// Compound output payload returned by the `echo` port.
+type EchoResponse struct {
+	Message string `json:"message"`
+	Count uint32 `json:"count"`
+	Note *string `json:"note"`
+	Tags []string `json:"tags"`
+	Bytes ByteArray `json:"bytes"`
+	Scores map[string]int32 `json:"scores"`
+	Meta EchoMeta `json:"meta"`
+}
+
+func exeName() string {
+	if runtime.GOOS == "windows" {
+		return Binary + ".exe"
+	}
+	return Binary
+}
+
 func resolveBin(overrideBin string) (string, error) {
 	if overrideBin != "" {
 		return overrideBin, nil
@@ -52,24 +114,50 @@ func resolveBin(overrideBin string) (string, error) {
 	}
 	if len(bundledExecutable) > 0 {
 		extractOnce.Do(func() {
-			dir, err := os.MkdirTemp("", "poly-core-*")
+			sum := sha256.Sum256(bundledExecutable)
+			base, err := os.UserCacheDir()
+			if err != nil {
+				base = os.TempDir()
+			}
+			dir := filepath.Join(base, "poly-core", hex.EncodeToString(sum[:8]))
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				extractErr = err
+				return
+			}
+			target := filepath.Join(dir, exeName())
+			if _, err := os.Stat(target); err == nil {
+				extractedPath = target
+				return
+			}
+			tmp, err := os.CreateTemp(dir, "polyc-*")
 			if err != nil {
 				extractErr = err
 				return
 			}
-			p := filepath.Join(dir, Binary)
-			if err := os.WriteFile(p, bundledExecutable, 0o755); err != nil {
+			tmpPath := tmp.Name()
+			if _, err := tmp.Write(bundledExecutable); err != nil {
+				_ = tmp.Close()
+				_ = os.Remove(tmpPath)
 				extractErr = err
 				return
 			}
-			extractedPath = p
+			_ = tmp.Close()
+			_ = os.Chmod(tmpPath, 0o755)
+			if err := os.Rename(tmpPath, target); err != nil {
+				_ = os.Remove(tmpPath)
+				if _, statErr := os.Stat(target); statErr != nil {
+					extractErr = err
+					return
+				}
+			}
+			extractedPath = target
 		})
 		if extractErr != nil {
 			return "", extractErr
 		}
 		return extractedPath, nil
 	}
-	return Binary, nil
+	return exeName(), nil
 }
 
 func callPort[Req any, Resp any](port string, req Req, overrideBin string) (Resp, error) {
@@ -104,7 +192,7 @@ func callPort[Req any, Resp any](port string, req Req, overrideBin string) (Resp
 		Error  *WireError      `json:"error"`
 	}
 	if err := json.Unmarshal([]byte(raw), &env); err != nil {
-		return zero, err
+		return zero, fmt.Errorf("%s emitted non-JSON output: %w (stderr: %s)", Binary, err, strings.TrimSpace(stderr.String()))
 	}
 	switch env.Status {
 	case "ok":
@@ -127,3 +215,9 @@ func callPort[Req any, Resp any](port string, req Req, overrideBin string) (Resp
 func Add(req AddRequest, overrideBin string) (AddResponse, error) {
 	return callPort[AddRequest, AddResponse]("add", req, overrideBin)
 }
+
+// Echoes a compound lattice payload verbatim to prove cross-language type parity.
+func Echo(req EchoRequest, overrideBin string) (EchoResponse, error) {
+	return callPort[EchoRequest, EchoResponse]("echo", req, overrideBin)
+}
+

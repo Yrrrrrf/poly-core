@@ -31,12 +31,41 @@ export interface AddResponse {
   sum: number;
 }
 
+/** Nested metadata record exercising `String` and `bool` lattice fields. */
+export interface EchoMeta {
+  label: string;
+  enabled: boolean;
+}
+
+/** Compound input payload exercising every core lattice category: primitives, `Option<T>`, `Vec<T>`, `Vec<u8>`, `HashMap<String, V>`, and nested records. */
+export interface EchoRequest {
+  message: string;
+  count: number;
+  note: string | null;
+  tags: Array<string>;
+  bytes: number[];
+  scores: Record<string, number>;
+  meta: EchoMeta;
+}
+
+/** Compound output payload returned by the `echo` port. */
+export interface EchoResponse {
+  message: string;
+  count: number;
+  note: string | null;
+  tags: Array<string>;
+  bytes: number[];
+  scores: Record<string, number>;
+  meta: EchoMeta;
+}
+
 function resolveBin(bin?: string): string {
   if (bin) return bin;
   const env = process.env.POLY_CORE_BIN;
   if (env) return env;
-  const bundled = resolve(dirname(fileURLToPath(import.meta.url)), "..", "bin", BINARY);
-  return existsSync(bundled) ? bundled : BINARY;
+  const exeName = process.platform === "win32" ? `${BINARY}.exe` : BINARY;
+  const bundled = resolve(dirname(fileURLToPath(import.meta.url)), "..", "bin", exeName);
+  return existsSync(bundled) ? bundled : exeName;
 }
 
 function callPort<Req, Resp>(port: string, req: Req, bin?: string): Resp {
@@ -44,13 +73,17 @@ function callPort<Req, Resp>(port: string, req: Req, bin?: string): Resp {
   const res = spawnSync(exe, ["call", port, "--json"], {
     input: JSON.stringify(req),
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   });
   if (res.error) throw res.error;
   const raw = (res.stdout ?? "").trim();
   if (!raw) throw new Error((res.stderr ?? "").trim() || `${BINARY} exited with ${res.status}`);
-  const env = JSON.parse(raw) as
-    | { status: "ok"; value: Resp }
-    | { status: "err"; error: WireError };
+  let env: { status: "ok"; value: Resp } | { status: "err"; error: WireError };
+  try {
+    env = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`${BINARY} emitted non-JSON output (exit ${res.status}): ${res.stderr?.trim() || String(err)}`);
+  }
   if (env.status === "ok") return env.value;
   if (env.status === "err" && env.error) throw new PolyCoreError(env.error);
   throw new Error(`invalid wire envelope from ${BINARY}`);
@@ -59,4 +92,8 @@ function callPort<Req, Resp>(port: string, req: Req, bin?: string): Resp {
 /** Adds two 32-bit signed integers with checked overflow. */
 export function add(req: AddRequest, bin?: string): AddResponse {
   return callPort<AddRequest, AddResponse>("add", req, bin);
+}
+/** Echoes a compound lattice payload verbatim to prove cross-language type parity. */
+export function echo(req: EchoRequest, bin?: string): EchoResponse {
+  return callPort<EchoRequest, EchoResponse>("echo", req, bin);
 }

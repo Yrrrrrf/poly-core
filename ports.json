@@ -27,6 +27,88 @@
           "ty": "i32"
         }
       ]
+    },
+    {
+      "name": "EchoMeta",
+      "doc": "Nested metadata record exercising `String` and `bool` lattice fields.",
+      "fields": [
+        {
+          "name": "label",
+          "ty": "String"
+        },
+        {
+          "name": "enabled",
+          "ty": "bool"
+        }
+      ]
+    },
+    {
+      "name": "EchoRequest",
+      "doc": "Compound input payload exercising every core lattice category: primitives, `Option<T>`, `Vec<T>`, `Vec<u8>`, `HashMap<String, V>`, and nested records.",
+      "fields": [
+        {
+          "name": "message",
+          "ty": "String"
+        },
+        {
+          "name": "count",
+          "ty": "u32"
+        },
+        {
+          "name": "note",
+          "ty": "Option<String>"
+        },
+        {
+          "name": "tags",
+          "ty": "Vec<String>"
+        },
+        {
+          "name": "bytes",
+          "ty": "Vec<u8>"
+        },
+        {
+          "name": "scores",
+          "ty": "HashMap<String, i32>"
+        },
+        {
+          "name": "meta",
+          "ty": "EchoMeta"
+        }
+      ]
+    },
+    {
+      "name": "EchoResponse",
+      "doc": "Compound output payload returned by the `echo` port.",
+      "fields": [
+        {
+          "name": "message",
+          "ty": "String"
+        },
+        {
+          "name": "count",
+          "ty": "u32"
+        },
+        {
+          "name": "note",
+          "ty": "Option<String>"
+        },
+        {
+          "name": "tags",
+          "ty": "Vec<String>"
+        },
+        {
+          "name": "bytes",
+          "ty": "Vec<u8>"
+        },
+        {
+          "name": "scores",
+          "ty": "HashMap<String, i32>"
+        },
+        {
+          "name": "meta",
+          "ty": "EchoMeta"
+        }
+      ]
     }
   ],
   "ports": [
@@ -35,6 +117,13 @@
       "doc": "Adds two 32-bit signed integers with checked overflow.",
       "input": "AddRequest",
       "output": "AddResponse",
+      "error": "CoreError"
+    },
+    {
+      "name": "echo",
+      "doc": "Echoes a compound lattice payload verbatim to prove cross-language type parity.",
+      "input": "EchoRequest",
+      "output": "EchoResponse",
       "error": "CoreError"
     }
   ]

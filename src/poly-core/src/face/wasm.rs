@@ -2,11 +2,23 @@
 //! In-process WASM face (`wasm-bindgen` + `serde-wasm-bindgen`).
 
 use polyglot_core::{CoreError, dispatch_envelope};
+use serde::Serialize;
 use wasm_bindgen::prelude::*;
+
+fn to_json_js<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
+    let ser = serde_wasm_bindgen::Serializer::json_compatible();
+    value.serialize(&ser).map_err(|err| {
+        wire_err_to_js(CoreError::InvalidInput {
+            message: err.to_string(),
+        })
+    })
+}
 
 fn wire_err_to_js(err: CoreError) -> JsValue {
     let wire = err.to_wire();
-    serde_wasm_bindgen::to_value(&wire).unwrap_or_else(|_| JsValue::from_str(&wire.message))
+    let ser = serde_wasm_bindgen::Serializer::json_compatible();
+    wire.serialize(&ser)
+        .unwrap_or_else(|_| JsValue::from_str(&wire.message))
 }
 
 /// Call any `polyglot-core` port with a JSON string and return the canonical
@@ -26,11 +38,21 @@ pub fn add(req: JsValue) -> Result<JsValue, JsValue> {
         })
     })?;
     match polyglot_core::add(req) {
-        Ok(resp) => serde_wasm_bindgen::to_value(&resp).map_err(|err| {
-            wire_err_to_js(CoreError::InvalidInput {
-                message: err.to_string(),
-            })
-        }),
+        Ok(resp) => to_json_js(&resp),
+        Err(err) => Err(wire_err_to_js(err)),
+    }
+}
+
+/// Echoes a compound lattice payload verbatim to prove cross-language type parity.
+#[wasm_bindgen]
+pub fn echo(req: JsValue) -> Result<JsValue, JsValue> {
+    let req: polyglot_core::EchoRequest = serde_wasm_bindgen::from_value(req).map_err(|err| {
+        wire_err_to_js(CoreError::InvalidInput {
+            message: err.to_string(),
+        })
+    })?;
+    match polyglot_core::echo(req) {
+        Ok(resp) => to_json_js(&resp),
         Err(err) => Err(wire_err_to_js(err)),
     }
 }

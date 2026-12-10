@@ -1,4 +1,4 @@
-//! Shared codegen constants, casing helpers, and `LatticeType` parsing.
+//! Shared codegen constants, casing helpers, doc sanitizers, and `LatticeType` parsing.
 
 use poly_core_ir::LatticeType;
 
@@ -21,8 +21,34 @@ pub fn to_pascal(s: &str) -> String {
 }
 
 pub fn parse_lattice(target: &'static str, raw: &str) -> Result<LatticeType, CodegenError> {
-    LatticeType::parse(raw).map_err(|_| CodegenError::UnsupportedType {
+    LatticeType::parse(raw).map_err(|reason| CodegenError::UnsupportedType {
         target,
         ty: raw.to_owned(),
+        reason,
     })
+}
+
+/// Collapse embedded newlines so single-line comments (`// ...`) can never break syntax.
+pub fn sanitize_line_doc(doc: &str) -> String {
+    doc.replace(['\r', '\n'], " ").trim().to_owned()
+}
+
+/// Sanitize docstrings for `/** ... */` block comments (TS, Kotlin).
+pub fn sanitize_block_doc(doc: &str) -> String {
+    sanitize_line_doc(doc).replace("*/", "* /")
+}
+
+/// Sanitize docstrings for C# XML `/// <summary>...</summary>` comments.
+pub fn sanitize_xml_doc(doc: &str) -> String {
+    sanitize_line_doc(doc)
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+/// Sanitize docstrings for Python triple-quoted `"""..."""` docstrings.
+pub fn sanitize_py_doc(doc: &str) -> String {
+    sanitize_line_doc(doc)
+        .replace('\\', "\\\\")
+        .replace("\"\"\"", "\\\"\\\"\\\"")
 }

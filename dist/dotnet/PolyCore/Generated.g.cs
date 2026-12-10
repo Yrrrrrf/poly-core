@@ -5,8 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 
 namespace PolyCore;
@@ -38,20 +41,66 @@ public sealed record AddResponse(
     [property: JsonPropertyName("sum")] int Sum
 );
 
+/// <summary>Nested metadata record exercising `String` and `bool` lattice fields.</summary>
+public sealed record EchoMeta(
+    [property: JsonPropertyName("label")] string Label,
+    [property: JsonPropertyName("enabled")] bool Enabled
+);
+
+/// <summary>Compound input payload exercising every core lattice category: primitives, `Option&lt;T&gt;`, `Vec&lt;T&gt;`, `Vec&lt;u8&gt;`, `HashMap&lt;String, V&gt;`, and nested records.</summary>
+public sealed record EchoRequest(
+    [property: JsonPropertyName("message")] string Message,
+    [property: JsonPropertyName("count")] uint Count,
+    [property: JsonPropertyName("note")] string? Note,
+    [property: JsonPropertyName("tags")] List<string> Tags,
+    [property: JsonPropertyName("bytes")] List<byte> Bytes,
+    [property: JsonPropertyName("scores")] Dictionary<string, int> Scores,
+    [property: JsonPropertyName("meta")] EchoMeta Meta
+);
+
+/// <summary>Compound output payload returned by the `echo` port.</summary>
+public sealed record EchoResponse(
+    [property: JsonPropertyName("message")] string Message,
+    [property: JsonPropertyName("count")] uint Count,
+    [property: JsonPropertyName("note")] string? Note,
+    [property: JsonPropertyName("tags")] List<string> Tags,
+    [property: JsonPropertyName("bytes")] List<byte> Bytes,
+    [property: JsonPropertyName("scores")] Dictionary<string, int> Scores,
+    [property: JsonPropertyName("meta")] EchoMeta Meta
+);
+
+[JsonSerializable(typeof(AddRequest))]
+[JsonSerializable(typeof(AddResponse))]
+[JsonSerializable(typeof(EchoMeta))]
+[JsonSerializable(typeof(EchoRequest))]
+[JsonSerializable(typeof(EchoResponse))]
+[JsonSerializable(typeof(WireEnvelope<AddResponse>))]
+[JsonSerializable(typeof(WireEnvelope<EchoResponse>))]
+internal partial class PolyCoreJsonContext : JsonSerializerContext;
+
 public static class PolyCoreClient
 {
     public const string Binary = "polyc";
+
+    private static string ExeName() =>
+        OperatingSystem.IsWindows() ? $"{Binary}.exe" : Binary;
 
     private static string ResolveBin(string? binOverride)
     {
         if (!string.IsNullOrEmpty(binOverride)) return binOverride;
         var env = Environment.GetEnvironmentVariable("POLY_CORE_BIN");
         if (!string.IsNullOrEmpty(env)) return env;
-        var bundled = Path.Combine(AppContext.BaseDirectory, "runtimes", "linux-x64", "native", Binary);
-        return File.Exists(bundled) ? bundled : Binary;
+        var exe = ExeName();
+        var bundled = Path.Combine(AppContext.BaseDirectory, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", exe);
+        return File.Exists(bundled) ? bundled : exe;
     }
 
-    private static TResp CallPort<TReq, TResp>(string port, TReq req, string? binOverride = null)
+    private static TResp CallPort<TReq, TResp>(
+        string port,
+        TReq req,
+        JsonTypeInfo<TReq> reqTypeInfo,
+        JsonTypeInfo<WireEnvelope<TResp>> envTypeInfo,
+        string? binOverride = null)
     {
         var exe = ResolveBin(binOverride);
         var psi = new ProcessStartInfo(exe)
@@ -59,6 +108,9 @@ public static class PolyCoreClient
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false),
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
             UseShellExecute = false,
         };
         psi.ArgumentList.Add("call");
@@ -66,7 +118,7 @@ public static class PolyCoreClient
         psi.ArgumentList.Add("--json");
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException($"failed to start {Binary}");
         var stderrTask = Task.Run(() => proc.StandardError.ReadToEnd());
-        proc.StandardInput.Write(JsonSerializer.Serialize(req));
+        proc.StandardInput.Write(JsonSerializer.Serialize(req, reqTypeInfo));
         proc.StandardInput.Close();
         var stdout = proc.StandardOutput.ReadToEnd().Trim();
         var stderr = stderrTask.GetAwaiter().GetResult().Trim();
@@ -75,8 +127,16 @@ public static class PolyCoreClient
         {
             throw new InvalidOperationException(string.IsNullOrEmpty(stderr) ? $"{Binary} exited with {proc.ExitCode}" : stderr);
         }
-        var env = JsonSerializer.Deserialize<WireEnvelope<TResp>>(stdout)
-            ?? throw new InvalidOperationException($"invalid wire envelope from {Binary}");
+        WireEnvelope<TResp>? env;
+        try
+        {
+            env = JsonSerializer.Deserialize(stdout, envTypeInfo);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException($"{Binary} emitted non-JSON output (exit {proc.ExitCode}): {(string.IsNullOrEmpty(stderr) ? ex.Message : stderr)}", ex);
+        }
+        if (env is null) throw new InvalidOperationException($"invalid wire envelope from {Binary}");
         if (env.Status == "ok" && env.Value is not null) return env.Value;
         if (env.Status == "err" && env.Error is not null) throw new PolyCoreException(env.Error.Code, env.Error.Message);
         throw new InvalidOperationException($"invalid wire envelope status '{env.Status}' from {Binary}");
@@ -84,5 +144,9 @@ public static class PolyCoreClient
 
     /// <summary>Adds two 32-bit signed integers with checked overflow.</summary>
     public static AddResponse Add(AddRequest req, string? binOverride = null) =>
-        CallPort<AddRequest, AddResponse>("add", req, binOverride);
+        CallPort("add", req, PolyCoreJsonContext.Default.AddRequest, PolyCoreJsonContext.Default.WireEnvelopeAddResponse, binOverride);
+
+    /// <summary>Echoes a compound lattice payload verbatim to prove cross-language type parity.</summary>
+    public static EchoResponse Echo(EchoRequest req, string? binOverride = null) =>
+        CallPort("echo", req, PolyCoreJsonContext.Default.EchoRequest, PolyCoreJsonContext.Default.WireEnvelopeEchoResponse, binOverride);
 }

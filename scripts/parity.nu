@@ -3,9 +3,10 @@
 #   1. `polyc` (universal subprocess floor)
 #   2. TypeScript shim (`dist/typescript/test/vectors.test.ts` via `bun`)
 #   3. Go shim (`dist/go/vectors_test.go` + generated dispatcher via `go test`)
-# Any mismatch on any face fails the gate; skipped faces are reported explicitly.
+#   4. C# / .NET shim (`dist/dotnet/PolyCore.Tests` + generated dispatcher via `dotnet run`)
+# Pass `--strict` to fail if any target runtime is missing.
 
-def main [] {
+def main [--strict] {
     cargo build --quiet -p poly-cli --bin polyc
     let bin = ([$env.PWD "target" "debug" "polyc"] | path join)
     let inputs = (ls vectors/input/*.json | get name | sort)
@@ -77,6 +78,27 @@ def main [] {
         print "  ⊘ go parity skipped (go not installed)"
     }
 
+    # 4. C# / .NET generated shim (live via dotnet run)
+    if (which dotnet | is-not-empty) {
+        $ran = ($ran | append "dotnet")
+        let cs_res = (with-env { POLY_CORE_BIN: $bin, DOTNET_NOLOGO: "1" } {
+            ^dotnet run --project dist/dotnet/PolyCore.Tests/PolyCore.Tests.csproj --verbosity quiet | complete
+        })
+        if $cs_res.exit_code == 0 {
+            print -n $cs_res.stdout
+        } else {
+            print -e $cs_res.stdout
+            print -e $cs_res.stderr
+            $failures = $failures + 1
+        }
+    } else {
+        $skipped = ($skipped | append "dotnet (dotnet missing)")
+        print "  ⊘ dotnet parity skipped (dotnet not installed)"
+    }
+
+    if $strict and ($skipped | is-not-empty) {
+        error make {msg: $"strict parity failed: skipped ($skipped | str join ', ')"}
+    }
     if $failures > 0 {
         error make {msg: $"parity failed: ($failures) face/vector failure\(s\)"}
     }

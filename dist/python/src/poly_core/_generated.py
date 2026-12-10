@@ -10,6 +10,8 @@ from typing import Any
 
 BINARY = "polyc"
 
+__all__ = ["BINARY", "PolyCoreError", "AddRequest", "AddResponse", "EchoMeta", "EchoRequest", "EchoResponse", "add", "echo"]
+
 class PolyCoreError(RuntimeError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -21,10 +23,82 @@ class AddRequest:
     left: int
     right: int
 
+    @classmethod
+    def _from_wire(cls, data: dict[str, Any]) -> AddRequest:
+        return cls(
+            left=data["left"],
+            right=data["right"],
+        )
+
 @dataclass(frozen=True)
 class AddResponse:
     """Output payload for the `add` port."""
     sum: int
+
+    @classmethod
+    def _from_wire(cls, data: dict[str, Any]) -> AddResponse:
+        return cls(
+            sum=data["sum"],
+        )
+
+@dataclass(frozen=True)
+class EchoMeta:
+    """Nested metadata record exercising `String` and `bool` lattice fields."""
+    label: str
+    enabled: bool
+
+    @classmethod
+    def _from_wire(cls, data: dict[str, Any]) -> EchoMeta:
+        return cls(
+            label=data["label"],
+            enabled=data["enabled"],
+        )
+
+@dataclass(frozen=True)
+class EchoRequest:
+    """Compound input payload exercising every core lattice category: primitives, `Option<T>`, `Vec<T>`, `Vec<u8>`, `HashMap<String, V>`, and nested records."""
+    message: str
+    count: int
+    note: str | None
+    tags: list[str]
+    bytes: list[int]
+    scores: dict[str, int]
+    meta: EchoMeta
+
+    @classmethod
+    def _from_wire(cls, data: dict[str, Any]) -> EchoRequest:
+        return cls(
+            message=data["message"],
+            count=data["count"],
+            note=data["note"],
+            tags=data["tags"],
+            bytes=data["bytes"],
+            scores=data["scores"],
+            meta=EchoMeta._from_wire(data["meta"]),
+        )
+
+@dataclass(frozen=True)
+class EchoResponse:
+    """Compound output payload returned by the `echo` port."""
+    message: str
+    count: int
+    note: str | None
+    tags: list[str]
+    bytes: list[int]
+    scores: dict[str, int]
+    meta: EchoMeta
+
+    @classmethod
+    def _from_wire(cls, data: dict[str, Any]) -> EchoResponse:
+        return cls(
+            message=data["message"],
+            count=data["count"],
+            note=data["note"],
+            tags=data["tags"],
+            bytes=data["bytes"],
+            scores=data["scores"],
+            meta=EchoMeta._from_wire(data["meta"]),
+        )
 
 def _resolve_bin(bin_path: str | None = None) -> str:
     if bin_path:
@@ -32,8 +106,9 @@ def _resolve_bin(bin_path: str | None = None) -> str:
     env = os.environ.get("POLY_CORE_BIN")
     if env:
         return env
-    bundled = Path(__file__).parent / "bin" / BINARY
-    return str(bundled) if bundled.exists() else BINARY
+    exe_name = f"{BINARY}.exe" if os.name == "nt" else BINARY
+    bundled = Path(__file__).parent / "bin" / exe_name
+    return str(bundled) if bundled.exists() else exe_name
 
 def _call_port(port: str, payload: dict[str, Any], bin_path: str | None = None) -> dict[str, Any]:
     exe = _resolve_bin(bin_path)
@@ -41,12 +116,16 @@ def _call_port(port: str, payload: dict[str, Any], bin_path: str | None = None) 
         [exe, "call", port, "--json"],
         input=json.dumps(payload),
         text=True,
+        encoding="utf-8",
         capture_output=True,
         check=False,
     )
     if not proc.stdout.strip():
         raise RuntimeError(proc.stderr.strip() or f"{BINARY} exited with {proc.returncode}")
-    envelope = json.loads(proc.stdout)
+    try:
+        envelope = json.loads(proc.stdout)
+    except json.JSONDecodeError as err:
+        raise RuntimeError(f"{BINARY} emitted non-JSON output (exit {proc.returncode}): {proc.stderr.strip() or err}") from err
     status = envelope.get("status")
     if status == "ok":
         return envelope["value"]
@@ -58,4 +137,10 @@ def _call_port(port: str, payload: dict[str, Any], bin_path: str | None = None) 
 def add(req: AddRequest, bin_path: str | None = None) -> AddResponse:
     """Adds two 32-bit signed integers with checked overflow."""
     data = _call_port("add", asdict(req), bin_path=bin_path)
-    return AddResponse(**data)
+    return AddResponse._from_wire(data)
+
+def echo(req: EchoRequest, bin_path: str | None = None) -> EchoResponse:
+    """Echoes a compound lattice payload verbatim to prove cross-language type parity."""
+    data = _call_port("echo", asdict(req), bin_path=bin_path)
+    return EchoResponse._from_wire(data)
+

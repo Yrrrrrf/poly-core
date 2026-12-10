@@ -8,10 +8,12 @@ pub mod diagnostic;
 pub mod ir;
 pub mod port;
 
-pub use contract::{AddRequest, AddResponse, WireEnvelope, WireError};
+pub use contract::{
+    AddRequest, AddResponse, EchoMeta, EchoRequest, EchoResponse, WireEnvelope, WireError,
+};
 pub use diagnostic::CoreError;
 pub use ir::{FieldDef, IrManifest, LatticeType, PortDef, TypeDef, export_ir};
-pub use port::{add, dispatch_envelope, dispatch_json};
+pub use port::{add, dispatch_envelope, dispatch_json, echo};
 
 #[cfg(test)]
 mod tests {

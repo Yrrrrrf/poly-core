@@ -3,6 +3,8 @@
 //! Single source of truth consumed by both `polyglot-core` (exporter) and
 //! `poly-core-codegen` (emitters).
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 /// Top-level IR manifest serialized to `ports.json`.
@@ -14,6 +16,80 @@ pub struct IrManifest {
     pub binary: String,
     pub types: Vec<TypeDef>,
     pub ports: Vec<PortDef>,
+}
+
+impl IrManifest {
+    /// Validate IR invariants before codegen runs:
+    /// - supported `schema_version` (`1`)
+    /// - unique type and port names
+    /// - every field type parses cleanly in the Type Lattice
+    /// - every `Named(T)` field and port `input`/`output` resolves to a declared type
+    pub fn validate(&self) -> Result<(), String> {
+        if self.schema_version != 1 {
+            return Err(format!(
+                "unsupported IR schema_version {} (expected 1)",
+                self.schema_version
+            ));
+        }
+
+        let mut type_names = HashSet::new();
+        for ty in &self.types {
+            if !type_names.insert(ty.name.as_str()) {
+                return Err(format!("duplicate type `{}` in IR", ty.name));
+            }
+        }
+
+        for ty in &self.types {
+            for field in &ty.fields {
+                let parsed = LatticeType::parse(&field.ty).map_err(|err| {
+                    format!("invalid type on `{}.{}`: {err}", ty.name, field.name)
+                })?;
+                validate_named_refs(&parsed, &type_names, &format!("{}.{}", ty.name, field.name))?;
+            }
+        }
+
+        let mut port_names = HashSet::new();
+        for port in &self.ports {
+            if !port_names.insert(port.name.as_str()) {
+                return Err(format!("duplicate port `{}` in IR", port.name));
+            }
+            if !type_names.contains(port.input.as_str()) {
+                return Err(format!(
+                    "port `{}` references unknown input type `{}`",
+                    port.name, port.input
+                ));
+            }
+            if !type_names.contains(port.output.as_str()) {
+                return Err(format!(
+                    "port `{}` references unknown output type `{}`",
+                    port.name, port.output
+                ));
+            }
+        }
+
+        Ok(())
+    }
+}
+
+fn validate_named_refs(
+    ty: &LatticeType,
+    known: &HashSet<&str>,
+    location: &str,
+) -> Result<(), String> {
+    match ty {
+        LatticeType::Option(inner) | LatticeType::Vec(inner) | LatticeType::Map(inner) => {
+            validate_named_refs(inner, known, location)
+        }
+        LatticeType::Named(name) => {
+            if !known.contains(name.as_str()) {
+                return Err(format!(
+                    "dangling type reference `{name}` at `{location}` (not declared in IR types)"
+                ));
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Named record type in the wire contract.
@@ -108,6 +184,32 @@ pub enum LatticeType {
     Named(String),
 }
 
+const BANNED_IDENTS: &[&str] = &[
+    "u64",
+    "i64",
+    "u128",
+    "i128",
+    "usize",
+    "isize",
+    "char",
+    "PathBuf",
+    "OsString",
+    "HashSet",
+    "BTreeSet",
+    "BTreeMap",
+    "SystemTime",
+    "Duration",
+    "Arc",
+    "Rc",
+    "Mutex",
+    "RwLock",
+    "Box",
+    "Result",
+    "Option",
+    "Vec",
+    "HashMap",
+];
+
 impl LatticeType {
     /// Parse a canonical IR type string (e.g. `i32`, `Vec<u8>`, `Option<Vec<String>>`, `HashMap<String, i32>`).
     pub fn parse(raw: &str) -> Result<Self, String> {
@@ -123,24 +225,30 @@ impl LatticeType {
             "f32" => Ok(Self::F32),
             "f64" => Ok(Self::F64),
             "String" => Ok(Self::String),
-            "Vec<u8>" => Ok(Self::Bytes),
             _ => {
-                if let Some(inner) = strip_generic(s, "Option") {
+                if let Some(inner) = strip_balanced_generic(s, "Option")? {
                     return Ok(Self::Option(Box::new(Self::parse(inner)?)));
                 }
-                if let Some(inner) = strip_generic(s, "Vec") {
-                    return Ok(Self::Vec(Box::new(Self::parse(inner)?)));
+                if let Some(inner) = strip_balanced_generic(s, "Vec")? {
+                    let elem = Self::parse(inner)?;
+                    return if elem == Self::U8 {
+                        Ok(Self::Bytes)
+                    } else {
+                        Ok(Self::Vec(Box::new(elem)))
+                    };
                 }
-                if let Some(inner) = strip_generic(s, "HashMap") {
-                    let (key, val) = inner
-                        .split_once(',')
+                if let Some(inner) = strip_balanced_generic(s, "HashMap")? {
+                    let (key, val) = split_top_level_comma(inner)
                         .ok_or_else(|| format!("invalid HashMap type `{s}`"))?;
                     if key.trim() != "String" {
                         return Err(format!("HashMap key must be String, got `{}`", key.trim()));
                     }
                     return Ok(Self::Map(Box::new(Self::parse(val)?)));
                 }
-                if s.is_empty() || s.contains(['<', '>', '&', '(', ')', '[', ']']) {
+                if BANNED_IDENTS.contains(&s) {
+                    return Err(format!("`{s}` is banned by the poly-core Type Lattice"));
+                }
+                if !is_valid_ident(s) {
                     return Err(format!("unsupported lattice type `{s}`"));
                 }
                 Ok(Self::Named(s.to_owned()))
@@ -149,9 +257,53 @@ impl LatticeType {
     }
 }
 
-fn strip_generic<'a>(s: &'a str, wrapper: &str) -> Option<&'a str> {
-    let rest = s.strip_prefix(wrapper)?.strip_prefix('<')?;
-    rest.strip_suffix('>')
+fn is_valid_ident(s: &str) -> bool {
+    let mut chars = s.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn strip_balanced_generic<'a>(s: &'a str, wrapper: &str) -> Result<Option<&'a str>, String> {
+    let Some(rest) = s.strip_prefix(wrapper) else {
+        return Ok(None);
+    };
+    let rest = rest.trim_start();
+    let Some(after_open) = rest.strip_prefix('<') else {
+        return Ok(None);
+    };
+    let mut depth = 1usize;
+    for (idx, ch) in after_open.char_indices() {
+        match ch {
+            '<' => depth += 1,
+            '>' => {
+                depth -= 1;
+                if depth == 0 {
+                    if after_open[idx + 1..].trim().is_empty() {
+                        return Ok(Some(&after_open[..idx]));
+                    }
+                    return Err(format!("trailing tokens after `{wrapper}<...>` in `{s}`"));
+                }
+            }
+            _ => {}
+        }
+    }
+    Err(format!("unclosed `<` in `{s}`"))
+}
+
+fn split_top_level_comma(s: &str) -> Option<(&str, &str)> {
+    let mut depth = 0usize;
+    for (idx, ch) in s.char_indices() {
+        match ch {
+            '<' => depth += 1,
+            '>' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => return Some((&s[..idx], &s[idx + 1..])),
+            _ => {}
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -162,13 +314,24 @@ mod tests {
     fn parses_primitives_and_compounds() {
         assert_eq!(LatticeType::parse("i32").unwrap(), LatticeType::I32);
         assert_eq!(LatticeType::parse("Vec<u8>").unwrap(), LatticeType::Bytes);
+        assert_eq!(LatticeType::parse("Vec< u8 >").unwrap(), LatticeType::Bytes);
         assert_eq!(
             LatticeType::parse("Option<Vec<String>>").unwrap(),
             LatticeType::Option(Box::new(LatticeType::Vec(Box::new(LatticeType::String))))
         );
         assert_eq!(
-            LatticeType::parse("HashMap<String, AddResponse>").unwrap(),
-            LatticeType::Map(Box::new(LatticeType::Named("AddResponse".to_owned())))
+            LatticeType::parse("HashMap<String, Option<Vec<i32>>>").unwrap(),
+            LatticeType::Map(Box::new(LatticeType::Option(Box::new(LatticeType::Vec(
+                Box::new(LatticeType::I32)
+            )))))
         );
+    }
+
+    #[test]
+    fn rejects_banned_and_malformed_types() {
+        assert!(LatticeType::parse("u64").is_err());
+        assert!(LatticeType::parse("HashMap<i32, String>").is_err());
+        assert!(LatticeType::parse("std::string::String").is_err());
+        assert!(LatticeType::parse("Vec<i32").is_err());
     }
 }

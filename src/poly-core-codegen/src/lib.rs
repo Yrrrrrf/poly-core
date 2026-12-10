@@ -7,9 +7,9 @@ pub use generator::{CodegenError, GeneratedFile, Generator};
 pub use poly_core_ir::{FieldDef, IrManifest, LatticeType, PortDef, TypeDef};
 
 use emit::{
-    csharp::CSharpShimGenerator, go::GoShimGenerator, go_vectors::GoVectorsGenerator,
-    kotlin::KotlinShimGenerator, python::PythonShimGenerator, ts::TsShimGenerator,
-    wasm::WasmFaceGenerator,
+    csharp::CSharpShimGenerator, csharp_vectors::CSharpVectorsGenerator, go::GoShimGenerator,
+    go_vectors::GoVectorsGenerator, kotlin::KotlinShimGenerator, python::PythonShimGenerator,
+    ts::TsShimGenerator, wasm::WasmFaceGenerator,
 };
 
 /// Returns all registered target generators.
@@ -21,12 +21,14 @@ pub fn all_generators() -> Vec<Box<dyn Generator>> {
         Box::new(GoVectorsGenerator),
         Box::new(KotlinShimGenerator),
         Box::new(CSharpShimGenerator),
+        Box::new(CSharpVectorsGenerator),
         Box::new(WasmFaceGenerator),
     ]
 }
 
-/// Run every registered generator over `ir`.
+/// Validate `ir` and run every registered generator over it.
 pub fn generate_all(ir: &IrManifest) -> Result<Vec<GeneratedFile>, CodegenError> {
+    ir.validate().map_err(CodegenError::InvalidIr)?;
     let mut files = Vec::new();
     for generator in all_generators() {
         files.extend(generator.generate(ir)?);
@@ -38,7 +40,7 @@ pub fn generate_all(ir: &IrManifest) -> Result<Vec<GeneratedFile>, CodegenError>
 mod tests {
     use super::*;
 
-    fn sample_ir() -> IrManifest {
+    fn compound_ir() -> IrManifest {
         IrManifest {
             schema_version: 1,
             package: "polyglot-core".to_owned(),
@@ -46,41 +48,55 @@ mod tests {
             binary: "polyc".to_owned(),
             types: vec![
                 TypeDef {
-                    name: "AddRequest".to_owned(),
-                    doc: "Input".to_owned(),
+                    name: "Meta".to_owned(),
+                    doc: "Nested meta <tag> & */ \"\"\"".to_owned(),
                     fields: vec![
                         FieldDef {
-                            name: "left".to_owned(),
-                            ty: "i32".to_owned(),
+                            name: "label".to_owned(),
+                            ty: "String".to_owned(),
                         },
                         FieldDef {
-                            name: "right".to_owned(),
-                            ty: "i32".to_owned(),
+                            name: "enabled".to_owned(),
+                            ty: "bool".to_owned(),
                         },
                     ],
                 },
                 TypeDef {
-                    name: "AddResponse".to_owned(),
-                    doc: "Output".to_owned(),
-                    fields: vec![FieldDef {
-                        name: "sum".to_owned(),
-                        ty: "i32".to_owned(),
-                    }],
+                    name: "EchoRequest".to_owned(),
+                    doc: "Compound request".to_owned(),
+                    fields: vec![
+                        FieldDef {
+                            name: "note".to_owned(),
+                            ty: "Option<String>".to_owned(),
+                        },
+                        FieldDef {
+                            name: "bytes".to_owned(),
+                            ty: "Vec<u8>".to_owned(),
+                        },
+                        FieldDef {
+                            name: "scores".to_owned(),
+                            ty: "HashMap<String, i32>".to_owned(),
+                        },
+                        FieldDef {
+                            name: "meta".to_owned(),
+                            ty: "Meta".to_owned(),
+                        },
+                    ],
                 },
             ],
             ports: vec![PortDef {
-                name: "add".to_owned(),
-                doc: "Add two numbers.".to_owned(),
-                input: "AddRequest".to_owned(),
-                output: "AddResponse".to_owned(),
+                name: "echo".to_owned(),
+                doc: "Echo compound payload.".to_owned(),
+                input: "EchoRequest".to_owned(),
+                output: "EchoRequest".to_owned(),
                 error: "CoreError".to_owned(),
             }],
         }
     }
 
     #[test]
-    fn generates_typed_ports_for_every_target() {
-        let files = generate_all(&sample_ir()).unwrap();
+    fn generates_compound_types_for_every_target() {
+        let files = generate_all(&compound_ir()).unwrap();
         let by_suffix = |suffix: &str| {
             files
                 .iter()
@@ -91,37 +107,46 @@ mod tests {
         assert!(
             by_suffix("generated.ts")
                 .content
-                .contains("export function add(")
+                .contains("export function echo(")
         );
         assert!(
             by_suffix("_generated.py")
                 .content
-                .contains("def add(req: AddRequest")
+                .contains("Meta._from_wire(")
         );
-        assert!(
-            by_suffix("generated.go")
-                .content
-                .contains("func Add(req AddRequest")
-        );
+        assert!(by_suffix("generated.go").content.contains("ByteArray"));
         assert!(
             by_suffix("vectors_dispatch_gen_test.go")
                 .content
-                .contains("case \"add\":")
+                .contains("case \"echo\":")
         );
         assert!(
             by_suffix("Generated.kt")
                 .content
-                .contains("fun add(req: AddRequest")
+                .contains("Meta.fromJsonVal(")
         );
         assert!(
             by_suffix("Generated.g.cs")
                 .content
-                .contains("public static AddResponse Add(")
+                .contains("PolyCoreJsonContext")
+        );
+        assert!(by_suffix("Generated.g.cs").content.contains("List<byte>"));
+        assert!(
+            by_suffix("VectorsDispatch.g.cs")
+                .content
+                .contains("\"echo\" =>")
         );
         assert!(
             by_suffix("face/wasm.rs")
                 .content
-                .contains("pub fn add(req: JsValue)")
+                .contains("json_compatible()")
         );
+    }
+
+    #[test]
+    fn rejects_dangling_type_reference() {
+        let mut ir = compound_ir();
+        ir.ports[0].output = "DoesNotExist".to_owned();
+        assert!(generate_all(&ir).is_err());
     }
 }

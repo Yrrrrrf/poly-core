@@ -12,8 +12,15 @@ pub struct GeneratedFile {
 
 #[derive(Debug, Error)]
 pub enum CodegenError {
-    #[error("unsupported lattice type `{ty}` in target `{target}`")]
-    UnsupportedType { target: &'static str, ty: String },
+    #[error("invalid IR manifest: {0}")]
+    InvalidIr(String),
+
+    #[error("unsupported lattice type `{ty}` in target `{target}`: {reason}")]
+    UnsupportedType {
+        target: &'static str,
+        ty: String,
+        reason: String,
+    },
 }
 
 /// Every target language / lane implements this trait over [`IrManifest`].

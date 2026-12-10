@@ -4,7 +4,7 @@ use poly_core_ir::{IrManifest, PortDef, TypeDef};
 use poly_core_macros::port;
 use serde_json::Value;
 
-use crate::contract::{AddRequest, AddResponse, WireEnvelope};
+use crate::contract::{AddRequest, AddResponse, EchoMeta, EchoRequest, EchoResponse, WireEnvelope};
 use crate::diagnostic::CoreError;
 
 /// Adds two 32-bit signed integers with checked overflow.
@@ -15,6 +15,20 @@ pub fn add(req: AddRequest) -> Result<AddResponse, CoreError> {
         right: req.right,
     })?;
     Ok(AddResponse { sum })
+}
+
+/// Echoes a compound lattice payload verbatim to prove cross-language type parity.
+#[port]
+pub fn echo(req: EchoRequest) -> Result<EchoResponse, CoreError> {
+    Ok(EchoResponse {
+        message: req.message,
+        count: req.count,
+        note: req.note,
+        tags: req.tags,
+        bytes: req.bytes,
+        scores: req.scores,
+        meta: req.meta,
+    })
 }
 
 /// Declares every wire type and port in ONE place, generating both
@@ -66,9 +80,10 @@ macro_rules! declare_ports {
 }
 
 declare_ports! {
-    types: [AddRequest, AddResponse],
+    types: [AddRequest, AddResponse, EchoMeta, EchoRequest, EchoResponse],
     ports: [
         add => (AddRequest, __POLY_PORT_ADD),
+        echo => (EchoRequest, __POLY_PORT_ECHO),
     ]
 }
 

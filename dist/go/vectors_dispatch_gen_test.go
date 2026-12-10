@@ -18,6 +18,16 @@ func dispatchVectorPort(port string, rawInput json.RawMessage, bin string) (json
 			return nil, err
 		}
 		return json.Marshal(resp)
+	case "echo":
+		var req EchoRequest
+		if err := json.Unmarshal(rawInput, &req); err != nil {
+			return nil, err
+		}
+		resp, err := Echo(req, bin)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(resp)
 	default:
 		return nil, fmt.Errorf("unknown port in vector: %s", port)
 	}

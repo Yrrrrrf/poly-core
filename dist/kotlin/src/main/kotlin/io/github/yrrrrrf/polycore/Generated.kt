@@ -2,37 +2,233 @@
 package io.github.yrrrrrf.polycore
 
 import java.io.File
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.CompletableFuture
 
 const val BINARY: String = "polyc"
 
 class PolyCoreException(val code: String, message: String) : RuntimeException(message)
 
+internal sealed class JsonVal {
+    data object Null : JsonVal()
+    data class Bool(val v: Boolean) : JsonVal()
+    data class Num(val v: Double) : JsonVal()
+    data class Str(val v: String) : JsonVal()
+    data class Arr(val items: List<JsonVal>) : JsonVal()
+    data class Obj(val entries: Map<String, JsonVal>) : JsonVal() {
+        fun req(key: String): JsonVal = entries[key] ?: throw RuntimeException("missing JSON key '$key'")
+    }
+    fun asBool(): Boolean = (this as Bool).v
+    fun asNum(): Double = (this as Num).v
+    fun asStr(): String = (this as Str).v
+    fun asArr(): List<JsonVal> = (this as Arr).items
+    fun asObj(): Obj = this as Obj
+    fun stringify(): String = when (this) {
+        Null -> "null"
+        is Bool -> v.toString()
+        is Num -> if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+        is Str -> buildString {
+            append('"')
+            for (ch in v) when (ch) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+            append('"')
+        }
+        is Arr -> items.joinToString(",", "[", "]") { it.stringify() }
+        is Obj -> entries.entries.joinToString(",", "{", "}") { (k, v) -> "${Str(k).stringify()}:${v.stringify()}" }
+    }
+}
+
+internal class JsonParser(private val src: String) {
+    private var i = 0
+    private fun ws() { while (i < src.length && src[i].isWhitespace()) i++ }
+    fun parse(): JsonVal {
+        ws()
+        return when (src[i]) {
+            '{' -> parseObj()
+            '[' -> parseArr()
+            '"' -> JsonVal.Str(parseStr())
+            't' -> { i += 4; JsonVal.Bool(true) }
+            'f' -> { i += 5; JsonVal.Bool(false) }
+            'n' -> { i += 4; JsonVal.Null }
+            else -> parseNum()
+        }
+    }
+    private fun parseObj(): JsonVal.Obj {
+        i++
+        val map = linkedMapOf<String, JsonVal>()
+        ws()
+        if (src[i] == '}') { i++; return JsonVal.Obj(map) }
+        while (true) {
+            ws(); val k = parseStr(); ws(); i++; map[k] = parse(); ws()
+            if (src[i] == '}') { i++; return JsonVal.Obj(map) }
+            i++
+        }
+    }
+    private fun parseArr(): JsonVal.Arr {
+        i++
+        val list = mutableListOf<JsonVal>()
+        ws()
+        if (src[i] == ']') { i++; return JsonVal.Arr(list) }
+        while (true) {
+            list.add(parse()); ws()
+            if (src[i] == ']') { i++; return JsonVal.Arr(list) }
+            i++
+        }
+    }
+    private fun parseStr(): String {
+        i++
+        val sb = StringBuilder()
+        while (src[i] != '"') {
+            if (src[i] == '\\') {
+                i++
+                when (src[i]) {
+                    '"', '\\', '/' -> sb.append(src[i])
+                    'n' -> sb.append('\n')
+                    'r' -> sb.append('\r')
+                    't' -> sb.append('\t')
+                    'u' -> { sb.append(src.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }
+                }
+            } else sb.append(src[i])
+            i++
+        }
+        i++
+        return sb.toString()
+    }
+    private fun parseNum(): JsonVal.Num {
+        val start = i
+        while (i < src.length && src[i] in "-0123456789.eE+") i++
+        return JsonVal.Num(src.substring(start, i).toDouble())
+    }
+}
+
 /** Input payload for the `add` port. */
 data class AddRequest(
     val left: Int,
     val right: Int
-)
+) {
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("left" to JsonVal.Num(left.toDouble()), "right" to JsonVal.Num(right.toDouble())))
+    companion object {
+        internal fun fromJsonVal(v: JsonVal): AddRequest {
+            val obj = v.asObj()
+            return AddRequest(
+            left = obj.req("left").asNum().toInt(),
+            right = obj.req("right").asNum().toInt()
+            )
+        }
+    }
+}
 
 /** Output payload for the `add` port. */
 data class AddResponse(
     val sum: Int
-)
+) {
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("sum" to JsonVal.Num(sum.toDouble())))
+    companion object {
+        internal fun fromJsonVal(v: JsonVal): AddResponse {
+            val obj = v.asObj()
+            return AddResponse(
+            sum = obj.req("sum").asNum().toInt()
+            )
+        }
+    }
+}
+
+/** Nested metadata record exercising `String` and `bool` lattice fields. */
+data class EchoMeta(
+    val label: String,
+    val enabled: Boolean
+) {
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("label" to JsonVal.Str(label), "enabled" to JsonVal.Bool(enabled)))
+    companion object {
+        internal fun fromJsonVal(v: JsonVal): EchoMeta {
+            val obj = v.asObj()
+            return EchoMeta(
+            label = obj.req("label").asStr(),
+            enabled = obj.req("enabled").asBool()
+            )
+        }
+    }
+}
+
+/** Compound input payload exercising every core lattice category: primitives, `Option<T>`, `Vec<T>`, `Vec<u8>`, `HashMap<String, V>`, and nested records. */
+data class EchoRequest(
+    val message: String,
+    val count: UInt,
+    val note: String?,
+    val tags: List<String>,
+    val bytes: List<UByte>,
+    val scores: Map<String, Int>,
+    val meta: EchoMeta
+) {
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("message" to JsonVal.Str(message), "count" to JsonVal.Num(count.toDouble()), "note" to note?.let { JsonVal.Str(it) } ?: JsonVal.Null, "tags" to JsonVal.Arr(tags.map { JsonVal.Str(it) }), "bytes" to JsonVal.Arr(bytes.map { JsonVal.Num(it.toDouble()) }), "scores" to JsonVal.Obj(scores.mapValues { (_, v) -> JsonVal.Num(v.toDouble()) }), "meta" to meta.toJsonVal()))
+    companion object {
+        internal fun fromJsonVal(v: JsonVal): EchoRequest {
+            val obj = v.asObj()
+            return EchoRequest(
+            message = obj.req("message").asStr(),
+            count = obj.req("count").asNum().toLong().toUInt(),
+            note = obj.req("note").let { if (it is JsonVal.Null) null else it.asStr() },
+            tags = obj.req("tags").asArr().map { it.asStr() },
+            bytes = obj.req("bytes").asArr().map { it.asNum().toInt().toUByte() },
+            scores = obj.req("scores").asObj().entries.mapValues { (_, v) -> v.asNum().toInt() },
+            meta = EchoMeta.fromJsonVal(obj.req("meta"))
+            )
+        }
+    }
+}
+
+/** Compound output payload returned by the `echo` port. */
+data class EchoResponse(
+    val message: String,
+    val count: UInt,
+    val note: String?,
+    val tags: List<String>,
+    val bytes: List<UByte>,
+    val scores: Map<String, Int>,
+    val meta: EchoMeta
+) {
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("message" to JsonVal.Str(message), "count" to JsonVal.Num(count.toDouble()), "note" to note?.let { JsonVal.Str(it) } ?: JsonVal.Null, "tags" to JsonVal.Arr(tags.map { JsonVal.Str(it) }), "bytes" to JsonVal.Arr(bytes.map { JsonVal.Num(it.toDouble()) }), "scores" to JsonVal.Obj(scores.mapValues { (_, v) -> JsonVal.Num(v.toDouble()) }), "meta" to meta.toJsonVal()))
+    companion object {
+        internal fun fromJsonVal(v: JsonVal): EchoResponse {
+            val obj = v.asObj()
+            return EchoResponse(
+            message = obj.req("message").asStr(),
+            count = obj.req("count").asNum().toLong().toUInt(),
+            note = obj.req("note").let { if (it is JsonVal.Null) null else it.asStr() },
+            tags = obj.req("tags").asArr().map { it.asStr() },
+            bytes = obj.req("bytes").asArr().map { it.asNum().toInt().toUByte() },
+            scores = obj.req("scores").asObj().entries.mapValues { (_, v) -> v.asNum().toInt() },
+            meta = EchoMeta.fromJsonVal(obj.req("meta"))
+            )
+        }
+    }
+}
+
+private fun exeName(): String =
+    if (System.getProperty("os.name").lowercase().contains("win")) "$BINARY.exe" else BINARY
 
 private fun resolveBin(binOverride: String?): String {
     if (!binOverride.isNullOrEmpty()) return binOverride
     val env = System.getenv("POLY_CORE_BIN")
     if (!env.isNullOrEmpty()) return env
-    val bundled = File("bin", BINARY)
-    return if (bundled.exists()) bundled.path else BINARY
+    val exe = exeName()
+    val codeDir = runCatching { File(PolyCoreException::class.java.protectionDomain.codeSource.location.toURI()).parentFile }.getOrNull()
+    val bundled = codeDir?.let { File(File(it, "bin"), exe) }
+    return if (bundled != null && bundled.exists()) bundled.path else exe
 }
 
 fun callPortRaw(port: String, payloadJson: String, binOverride: String? = null): String {
     val exe = resolveBin(binOverride)
     val proc = ProcessBuilder(exe, "call", port, "--json").start()
-    val stderrFuture = CompletableFuture.supplyAsync { proc.errorStream.bufferedReader().readText().trim() }
-    proc.outputStream.bufferedWriter().use { it.write(payloadJson) }
-    val stdout = proc.inputStream.bufferedReader().readText().trim()
+    val stderrFuture = CompletableFuture.supplyAsync { proc.errorStream.bufferedReader(StandardCharsets.UTF_8).readText().trim() }
+    proc.outputStream.bufferedWriter(StandardCharsets.UTF_8).use { it.write(payloadJson) }
+    val stdout = proc.inputStream.bufferedReader(StandardCharsets.UTF_8).readText().trim()
     val stderr = stderrFuture.get()
     proc.waitFor()
     if (stdout.isEmpty()) {
@@ -41,28 +237,27 @@ fun callPortRaw(port: String, payloadJson: String, binOverride: String? = null):
     return stdout
 }
 
-private fun extractJsonString(json: String, key: String): String? =
-    Regex("\"$key\"\\s*:\\s*\"((?:[^\\\"\\\\]|\\\\.)*)\"").find(json)?.groupValues?.get(1)
-
-private fun extractJsonInt(json: String, key: String): Int =
-    Regex("\"$key\"\\s*:\\s*(-?\\d+)").find(json)?.groupValues?.get(1)?.toInt()
-        ?: throw RuntimeException("missing integer field '$key' in $BINARY response")
-
-private fun checkEnvelopeError(raw: String) {
-    val status = extractJsonString(raw, "status")
-    if (status == "err") {
-        val code = extractJsonString(raw, "code") ?: "poly_core::internal"
-        val message = extractJsonString(raw, "message") ?: raw
-        throw PolyCoreException(code, message)
-    }
-    if (status != "ok") {
-        throw RuntimeException("invalid wire envelope status '$status' from $BINARY")
+private fun parseEnvelopeValue(raw: String): JsonVal {
+    val env = JsonParser(raw).parse().asObj()
+    return when (val status = env.req("status").asStr()) {
+        "ok" -> env.req("value")
+        "err" -> {
+            val err = env.req("error").asObj()
+            throw PolyCoreException(err.req("code").asStr(), err.req("message").asStr())
+        }
+        else -> throw RuntimeException("invalid wire envelope status '$status' from $BINARY")
     }
 }
 
 /** Adds two 32-bit signed integers with checked overflow. */
 fun add(req: AddRequest, binOverride: String? = null): AddResponse {
-    val raw = callPortRaw("add", "{\"left\":${req.left},\"right\":${req.right}}", binOverride)
-    checkEnvelopeError(raw)
-    return AddResponse(sum = extractJsonInt(raw, "sum"))
+    val raw = callPortRaw("add", req.toJsonVal().stringify(), binOverride)
+    return AddResponse.fromJsonVal(parseEnvelopeValue(raw))
 }
+
+/** Echoes a compound lattice payload verbatim to prove cross-language type parity. */
+fun echo(req: EchoRequest, binOverride: String? = null): EchoResponse {
+    val raw = callPortRaw("echo", req.toJsonVal().stringify(), binOverride)
+    return EchoResponse.fromJsonVal(parseEnvelopeValue(raw))
+}
+

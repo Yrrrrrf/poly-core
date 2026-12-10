@@ -1,0 +1,18 @@
+{
+  "status": "ok",
+  "value": {
+    "message": "hello \"poly-core\"\nline 2",
+    "count": 42,
+    "note": "nested & escaped",
+    "tags": ["rust", "polyglot"],
+    "bytes": [0, 1, 127, 255],
+    "scores": {
+      "alpha": 10,
+      "beta": -5
+    },
+    "meta": {
+      "label": "v0.0.2",
+      "enabled": true
+    }
+  }
+}

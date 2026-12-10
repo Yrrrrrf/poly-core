@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 use poly_core_ir::{IrManifest, LatticeType};
 
-use crate::emit::common::{ENV_BIN_VAR, GENERATED_NOTICE, parse_lattice};
+use crate::emit::common::{ENV_BIN_VAR, GENERATED_NOTICE, parse_lattice, sanitize_block_doc};
 use crate::generator::{CodegenError, GeneratedFile, Generator};
 
 pub struct TsShimGenerator;
@@ -36,7 +36,7 @@ impl Generator for TsShimGenerator {
         .unwrap();
 
         for ty in &ir.types {
-            writeln!(out, "/** {} */", ty.doc).unwrap();
+            writeln!(out, "/** {} */", sanitize_block_doc(&ty.doc)).unwrap();
             writeln!(out, "export interface {} {{", ty.name).unwrap();
             for field in &ty.fields {
                 let parsed = parse_lattice("typescript", &field.ty)?;
@@ -47,17 +47,17 @@ impl Generator for TsShimGenerator {
 
         writeln!(
             out,
-            "function resolveBin(bin?: string): string {{\n  if (bin) return bin;\n  const env = process.env.{ENV_BIN_VAR};\n  if (env) return env;\n  const bundled = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"bin\", BINARY);\n  return existsSync(bundled) ? bundled : BINARY;\n}}\n"
+            "function resolveBin(bin?: string): string {{\n  if (bin) return bin;\n  const env = process.env.{ENV_BIN_VAR};\n  if (env) return env;\n  const exeName = process.platform === \"win32\" ? `${{BINARY}}.exe` : BINARY;\n  const bundled = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"bin\", exeName);\n  return existsSync(bundled) ? bundled : exeName;\n}}\n"
         )
         .unwrap();
         writeln!(
             out,
-            "function callPort<Req, Resp>(port: string, req: Req, bin?: string): Resp {{\n  const exe = resolveBin(bin);\n  const res = spawnSync(exe, [\"call\", port, \"--json\"], {{\n    input: JSON.stringify(req),\n    encoding: \"utf8\",\n  }});\n  if (res.error) throw res.error;\n  const raw = (res.stdout ?? \"\").trim();\n  if (!raw) throw new Error((res.stderr ?? \"\").trim() || `${{BINARY}} exited with ${{res.status}}`);\n  const env = JSON.parse(raw) as\n    | {{ status: \"ok\"; value: Resp }}\n    | {{ status: \"err\"; error: WireError }};\n  if (env.status === \"ok\") return env.value;\n  if (env.status === \"err\" && env.error) throw new PolyCoreError(env.error);\n  throw new Error(`invalid wire envelope from ${{BINARY}}`);\n}}\n"
+            "function callPort<Req, Resp>(port: string, req: Req, bin?: string): Resp {{\n  const exe = resolveBin(bin);\n  const res = spawnSync(exe, [\"call\", port, \"--json\"], {{\n    input: JSON.stringify(req),\n    encoding: \"utf8\",\n    maxBuffer: 64 * 1024 * 1024,\n  }});\n  if (res.error) throw res.error;\n  const raw = (res.stdout ?? \"\").trim();\n  if (!raw) throw new Error((res.stderr ?? \"\").trim() || `${{BINARY}} exited with ${{res.status}}`);\n  let env: {{ status: \"ok\"; value: Resp }} | {{ status: \"err\"; error: WireError }};\n  try {{\n    env = JSON.parse(raw);\n  }} catch (err) {{\n    throw new Error(`${{BINARY}} emitted non-JSON output (exit ${{res.status}}): ${{res.stderr?.trim() || String(err)}}`);\n  }}\n  if (env.status === \"ok\") return env.value;\n  if (env.status === \"err\" && env.error) throw new PolyCoreError(env.error);\n  throw new Error(`invalid wire envelope from ${{BINARY}}`);\n}}\n"
         )
         .unwrap();
 
         for port in &ir.ports {
-            writeln!(out, "/** {} */", port.doc).unwrap();
+            writeln!(out, "/** {} */", sanitize_block_doc(&port.doc)).unwrap();
             writeln!(
                 out,
                 "export function {}(req: {}, bin?: string): {} {{\n  return callPort<{}, {}>({:?}, req, bin);\n}}",
@@ -87,7 +87,7 @@ fn map_ts_type(ty: &LatticeType) -> String {
         LatticeType::String => "string".to_owned(),
         LatticeType::Bytes => "number[]".to_owned(),
         LatticeType::Option(inner) => format!("{} | null", map_ts_type(inner)),
-        LatticeType::Vec(inner) => format!("({})[]", map_ts_type(inner)),
+        LatticeType::Vec(inner) => format!("Array<{}>", map_ts_type(inner)),
         LatticeType::Map(val) => format!("Record<string, {}>", map_ts_type(val)),
         LatticeType::Named(name) => name.clone(),
     }
