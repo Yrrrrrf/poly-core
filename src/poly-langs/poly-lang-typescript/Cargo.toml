@@ -1,0 +1,16 @@
+# src/poly-langs/poly-lang-typescript/Cargo.toml (TypeScript target: types, shim, harness, parity)
+
+[package]
+name = "poly-lang-typescript"
+version.workspace = true
+edition.workspace = true
+description = "TypeScript target for poly-core: generates the exe-lane shim, types, and parity harness."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "typescript", "ffi"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }

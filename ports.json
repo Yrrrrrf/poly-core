@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "package": "polyglot-core",
+  "package": "poly-example-calc",
   "version": "0.0.2",
   "binary": "polyc",
   "types": [
@@ -117,14 +117,14 @@
       "doc": "Adds two 32-bit signed integers with checked overflow.",
       "input": "AddRequest",
       "output": "AddResponse",
-      "error": "CoreError"
+      "error": "CalcError"
     },
     {
       "name": "echo",
       "doc": "Echoes a compound lattice payload verbatim to prove cross-language type parity.",
       "input": "EchoRequest",
       "output": "EchoResponse",
-      "error": "CoreError"
+      "error": "CalcError"
     }
   ]
 }

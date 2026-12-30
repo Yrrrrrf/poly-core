@@ -1,0 +1,19 @@
+# src/poly-codegen/Cargo.toml (Orchestrator: target registry + output layout; names no language)
+
+[package]
+name = "poly-codegen"
+version.workspace = true
+edition.workspace = true
+description = "Runs registered poly-core targets over a manifest and lays out their output. Knows no language by name."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "ffi", "wasm", "cli"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }

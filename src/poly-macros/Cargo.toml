@@ -1,0 +1,27 @@
+# src/poly-macros/Cargo.toml (Proc-macros — lattice validation and registration, never domain logic)
+
+[package]
+name = "poly-macros"
+version.workspace = true
+edition.workspace = true
+description = "Procedural macros for poly-core: #[port], #[derive(Wire)], and ports!."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "macros", "proc-macro", "codegen"]
+categories = ["development-tools::procedural-macro-helpers"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+# The Type Lattice rules (one definition, shared with `Manifest::validate`).
+poly-contract = { workspace = true }
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[dev-dependencies]
+serde = { workspace = true }
+trybuild = { workspace = true }

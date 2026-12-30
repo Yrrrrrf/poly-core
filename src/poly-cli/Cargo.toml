@@ -1,29 +1,41 @@
-# src/poly-cli/Cargo.toml (Native `polyc` runtime floor + `poly` dev tool)
+# src/poly-cli/Cargo.toml (`poly`: the developer tool — ir, gen, parity, targets)
 
 [package]
 name = "poly-cli"
-default-run = "polyc"
 version.workspace = true
 edition.workspace = true
-description = "CLI binaries for poly-core: `polyc` (universal subprocess runtime) and `poly` (IR/codegen dev tool)."
+description = "The poly-core developer tool: export the manifest, generate every target, and replay parity vectors."
 authors.workspace = true
 repository.workspace = true
 license.workspace = true
-readme.workspace = true
+readme = "README.md"
 keywords = ["polyglot", "cli", "codegen", "ffi"]
 categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
-name = "polyc"
-path = "src/bin/polyc.rs"
-
-[[bin]]
 name = "poly"
-path = "src/bin/poly.rs"
+path = "src/main.rs"
+
+[features]
+# Every built-in target. The one place languages are named: drop a feature to drop a language.
+default = ["lang-typescript", "lang-python", "lang-go", "lang-kotlin", "lang-csharp", "face-wasm"]
+lang-typescript = ["dep:poly-lang-typescript"]
+lang-python = ["dep:poly-lang-python"]
+lang-go = ["dep:poly-lang-go"]
+lang-kotlin = ["dep:poly-lang-kotlin"]
+lang-csharp = ["dep:poly-lang-csharp"]
+face-wasm = ["dep:poly-face-wasm"]
 
 [dependencies]
 clap = { workspace = true }
-miette = { workspace = true, features = ["fancy"] }
-poly-core-codegen = { workspace = true }
-polyglot-core = { workspace = true }
+poly-codegen = { workspace = true }
+poly-contract = { workspace = true }
+poly-face-wasm = { workspace = true, optional = true }
+poly-lang-csharp = { workspace = true, optional = true }
+poly-lang-go = { workspace = true, optional = true }
+poly-lang-kotlin = { workspace = true, optional = true }
+poly-lang-python = { workspace = true, optional = true }
+poly-lang-typescript = { workspace = true, optional = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
+toml = { workspace = true }

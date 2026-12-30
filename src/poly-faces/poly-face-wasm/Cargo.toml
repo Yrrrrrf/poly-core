@@ -1,0 +1,16 @@
+# src/poly-faces/poly-face-wasm/Cargo.toml (In-process WASM face: Rust glue generated into the cargo crate)
+
+[package]
+name = "poly-face-wasm"
+version.workspace = true
+edition.workspace = true
+description = "In-process WASM face for poly-core: generates wasm-bindgen glue inside the cargo crate."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "wasm", "ffi"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }

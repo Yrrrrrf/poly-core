@@ -17,6 +17,7 @@ internal sealed class JsonVal {
     data class Arr(val items: List<JsonVal>) : JsonVal()
     data class Obj(val entries: Map<String, JsonVal>) : JsonVal() {
         fun req(key: String): JsonVal = entries[key] ?: throw RuntimeException("missing JSON key '$key'")
+        fun opt(key: String): JsonVal = entries[key] ?: Null
     }
     fun asBool(): Boolean = (this as Bool).v
     fun asNum(): Double = (this as Num).v
@@ -121,7 +122,7 @@ data class AddRequest(
     val left: Int,
     val right: Int
 ) {
-    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("left" to JsonVal.Num(left.toDouble()), "right" to JsonVal.Num(right.toDouble())))
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("left" to (JsonVal.Num(this.left.toDouble())), "right" to (JsonVal.Num(this.right.toDouble()))))
     companion object {
         internal fun fromJsonVal(v: JsonVal): AddRequest {
             val obj = v.asObj()
@@ -137,7 +138,7 @@ data class AddRequest(
 data class AddResponse(
     val sum: Int
 ) {
-    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("sum" to JsonVal.Num(sum.toDouble())))
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("sum" to (JsonVal.Num(this.sum.toDouble()))))
     companion object {
         internal fun fromJsonVal(v: JsonVal): AddResponse {
             val obj = v.asObj()
@@ -153,7 +154,7 @@ data class EchoMeta(
     val label: String,
     val enabled: Boolean
 ) {
-    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("label" to JsonVal.Str(label), "enabled" to JsonVal.Bool(enabled)))
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("label" to (JsonVal.Str(this.label)), "enabled" to (JsonVal.Bool(this.enabled))))
     companion object {
         internal fun fromJsonVal(v: JsonVal): EchoMeta {
             val obj = v.asObj()
@@ -175,14 +176,14 @@ data class EchoRequest(
     val scores: Map<String, Int>,
     val meta: EchoMeta
 ) {
-    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("message" to JsonVal.Str(message), "count" to JsonVal.Num(count.toDouble()), "note" to note?.let { JsonVal.Str(it) } ?: JsonVal.Null, "tags" to JsonVal.Arr(tags.map { JsonVal.Str(it) }), "bytes" to JsonVal.Arr(bytes.map { JsonVal.Num(it.toDouble()) }), "scores" to JsonVal.Obj(scores.mapValues { (_, v) -> JsonVal.Num(v.toDouble()) }), "meta" to meta.toJsonVal()))
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("message" to (JsonVal.Str(this.message)), "count" to (JsonVal.Num(this.count.toDouble())), "note" to (this.note?.let { JsonVal.Str(it) } ?: JsonVal.Null), "tags" to (JsonVal.Arr(this.tags.map { JsonVal.Str(it) })), "bytes" to (JsonVal.Arr(this.bytes.map { JsonVal.Num(it.toDouble()) })), "scores" to (JsonVal.Obj(this.scores.mapValues { (_, v) -> JsonVal.Num(v.toDouble()) })), "meta" to (this.meta.toJsonVal())))
     companion object {
         internal fun fromJsonVal(v: JsonVal): EchoRequest {
             val obj = v.asObj()
             return EchoRequest(
             message = obj.req("message").asStr(),
             count = obj.req("count").asNum().toLong().toUInt(),
-            note = obj.req("note").let { if (it is JsonVal.Null) null else it.asStr() },
+            note = obj.opt("note").let { if (it is JsonVal.Null) null else it.asStr() },
             tags = obj.req("tags").asArr().map { it.asStr() },
             bytes = obj.req("bytes").asArr().map { it.asNum().toInt().toUByte() },
             scores = obj.req("scores").asObj().entries.mapValues { (_, v) -> v.asNum().toInt() },
@@ -202,14 +203,14 @@ data class EchoResponse(
     val scores: Map<String, Int>,
     val meta: EchoMeta
 ) {
-    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("message" to JsonVal.Str(message), "count" to JsonVal.Num(count.toDouble()), "note" to note?.let { JsonVal.Str(it) } ?: JsonVal.Null, "tags" to JsonVal.Arr(tags.map { JsonVal.Str(it) }), "bytes" to JsonVal.Arr(bytes.map { JsonVal.Num(it.toDouble()) }), "scores" to JsonVal.Obj(scores.mapValues { (_, v) -> JsonVal.Num(v.toDouble()) }), "meta" to meta.toJsonVal()))
+    internal fun toJsonVal(): JsonVal = JsonVal.Obj(linkedMapOf("message" to (JsonVal.Str(this.message)), "count" to (JsonVal.Num(this.count.toDouble())), "note" to (this.note?.let { JsonVal.Str(it) } ?: JsonVal.Null), "tags" to (JsonVal.Arr(this.tags.map { JsonVal.Str(it) })), "bytes" to (JsonVal.Arr(this.bytes.map { JsonVal.Num(it.toDouble()) })), "scores" to (JsonVal.Obj(this.scores.mapValues { (_, v) -> JsonVal.Num(v.toDouble()) })), "meta" to (this.meta.toJsonVal())))
     companion object {
         internal fun fromJsonVal(v: JsonVal): EchoResponse {
             val obj = v.asObj()
             return EchoResponse(
             message = obj.req("message").asStr(),
             count = obj.req("count").asNum().toLong().toUInt(),
-            note = obj.req("note").let { if (it is JsonVal.Null) null else it.asStr() },
+            note = obj.opt("note").let { if (it is JsonVal.Null) null else it.asStr() },
             tags = obj.req("tags").asArr().map { it.asStr() },
             bytes = obj.req("bytes").asArr().map { it.asNum().toInt().toUByte() },
             scores = obj.req("scores").asObj().entries.mapValues { (_, v) -> v.asNum().toInt() },

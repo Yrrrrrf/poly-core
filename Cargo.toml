@@ -2,12 +2,28 @@
 
 [workspace]
 members = [
-  "src/poly-core-ir",
-  "src/core",
-  "src/poly-core-macros",
-  "src/poly-core-codegen",
-  "src/poly-core",
+  # The contract: manifest, Type Lattice, and the `Target` plugin trait (depends on nothing).
+  "src/poly-contract",
+  # Compile-time checks: #[port], #[derive(Wire)], ports!.
+  "src/poly-macros",
+  # The executable protocol linked into every cargo crate (`call`, `ir`).
+  "src/poly-runtime",
+  # Orchestrator: target registry + output layout. Knows no language by name.
+  "src/poly-codegen",
+  # One crate per exe-lane language (each implements `Target`).
+  "src/poly-langs/poly-lang-typescript",
+  "src/poly-langs/poly-lang-python",
+  "src/poly-langs/poly-lang-go",
+  "src/poly-langs/poly-lang-kotlin",
+  "src/poly-langs/poly-lang-csharp",
+  # In-process faces (Rust-side glue generated into the cargo crate).
+  "src/poly-faces/poly-face-wasm",
+  # `poly`: the developer tool (ir, gen, parity, targets).
   "src/poly-cli",
+  # Facade for cargo authors: one dependency, prelude, features.
+  "src/poly-core",
+  # A cargo crate built on poly-core (the example every target is tested against).
+  "examples/calc",
 ]
 resolver = "3"
 
@@ -19,21 +35,27 @@ edition = "2024"
 authors = ["Fernando Bryan Reza Campos <fer.rezac@outlook.com>"]
 license = "MIT"
 repository = "https://github.com/Yrrrrrf/poly-core"
-readme = "README.md"
 
 [workspace.dependencies]
 # Internal crates: path for the workspace, version for crates.io (the one place to bump it)
-poly-core-ir = { path = "src/poly-core-ir", version = "0.0.2" }
-polyglot-core = { path = "src/core", version = "0.0.2" }
-poly-core-macros = { path = "src/poly-core-macros", version = "0.0.2" }
-poly-core-codegen = { path = "src/poly-core-codegen", version = "0.0.2" }
+poly-contract = { path = "src/poly-contract", version = "0.0.2" }
+poly-macros = { path = "src/poly-macros", version = "0.0.2" }
+poly-runtime = { path = "src/poly-runtime", version = "0.0.2", default-features = false }
+poly-codegen = { path = "src/poly-codegen", version = "0.0.2" }
+poly-lang-typescript = { path = "src/poly-langs/poly-lang-typescript", version = "0.0.2" }
+poly-lang-python = { path = "src/poly-langs/poly-lang-python", version = "0.0.2" }
+poly-lang-go = { path = "src/poly-langs/poly-lang-go", version = "0.0.2" }
+poly-lang-kotlin = { path = "src/poly-langs/poly-lang-kotlin", version = "0.0.2" }
+poly-lang-csharp = { path = "src/poly-langs/poly-lang-csharp", version = "0.0.2" }
+poly-face-wasm = { path = "src/poly-faces/poly-face-wasm", version = "0.0.2" }
+poly-core = { path = "src/poly-core", version = "0.0.2", default-features = false }
 
 # Serialization and wire contract
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 
 # Error handling and diagnostics
-# Library crates depend on `miette` without `fancy`; only `poly-cli` enables `fancy`.
+# Library crates depend on `miette` without `fancy`; binaries opt in (`poly-runtime/fancy`, `poly-cli`).
 miette = "7.6.0"
 thiserror = "2.0.12"
 
@@ -42,10 +64,11 @@ proc-macro2 = "1.0"
 quote = "1.0"
 syn = { version = "3", features = ["full"] }
 
-# CLI (poly-cli only)
+# CLI (`poly-cli`, and `poly-runtime`'s `cli` feature)
 clap = { version = "4", features = ["derive"] }
+toml = "1"
 
-# In-process WASM face (poly-core `wasm` feature only)
+# In-process WASM face (a cargo crate's `wasm` feature)
 wasm-bindgen = "0.2"
 serde-wasm-bindgen = "0.6"
 
@@ -62,7 +85,7 @@ opt-level = 3
 [profile.release]
 lto = "thin"
 
-# Shipped binaries (`polyc`): `cargo build --profile dist`. Slower to build than release,
+# Shipped binaries (the cargo crate's executable): `cargo build --profile dist`. Slower to build than release,
 # so day-to-day release builds keep thin LTO. (No `codegen-units = 1`: trybuild copies
 # these profiles and cannot read it; set CARGO_PROFILE_DIST_CODEGEN_UNITS=1.)
 [profile.dist]

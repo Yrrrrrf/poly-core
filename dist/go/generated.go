@@ -136,7 +136,7 @@ func resolveBin(overrideBin string) (string, error) {
 				extractedPath = target
 				return
 			}
-			tmp, err := os.CreateTemp(dir, "polyc-*")
+			tmp, err := os.CreateTemp(dir, Binary+"-*")
 			if err != nil {
 				extractErr = err
 				return

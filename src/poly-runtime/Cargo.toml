@@ -1,0 +1,31 @@
+# src/poly-runtime/Cargo.toml (The executable protocol linked into every cargo crate)
+
+[package]
+name = "poly-runtime"
+version.workspace = true
+edition.workspace = true
+description = "The poly-core executable protocol: port registry, JSON envelope, and the call/ir commands a cargo crate's binary serves."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "ffi", "subprocess", "runtime", "cli"]
+categories = ["development-tools"]
+
+[features]
+default = ["cli"]
+# `run()` / `PolyCommand`: the standalone `call` + `ir` command line (clap).
+cli = ["dep:clap"]
+# Rich terminal diagnostics for `call` without `--json`. Binaries opt in; libraries never do.
+fancy = ["miette/fancy"]
+
+[dependencies]
+clap = { workspace = true, optional = true }
+miette = { workspace = true }
+poly-contract = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }

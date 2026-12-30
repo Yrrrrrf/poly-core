@@ -13,7 +13,8 @@ test-name name:
 test-doc:
     cargo test --workspace --doc
 
-# Replay every parity vector (`vectors/`) against built faces.
+# Replay every parity vector (`vectors/`) through the executable and every target harness.
+# `just parity --strict` fails if a toolchain is missing; `-t ts` picks targets.
 [group('test')]
 parity *args:
-    nu scripts/parity.nu {{args}}
+    {{POLY}} parity {{args}}

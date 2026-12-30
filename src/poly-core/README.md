@@ -1,19 +1,28 @@
 # poly-core
 
-The per-language faces of the [polyglot-core](https://github.com/Yrrrrrf/poly-core) framework.
+The facade of [poly-core](https://github.com/Yrrrrrf/poly-core): the one dependency a cargo crate needs to be served to every language.
 
-[![GitHub: poly-core](https://img.shields.io/badge/GitHub-poly--core-181717?logo=github)](https://github.com/Yrrrrrf/poly-core/tree/main/src/poly-core)
+```toml
+[dependencies]
+poly-core = { version = "0.0.2", default-features = false }
 
-Where [`core`](../core) is the single, language-agnostic engine, `poly-core` exposes the Rust-native `prelude` and mutually exclusive cfg-gated in-process faces (`wasm` generated from `ports.json`; `python` and `uniffi` planned).
-
-## Usage
+[features]
+default = ["cli"]
+cli = ["poly-core/cli", "poly-core/fancy"]
+```
 
 ```rust
-use poly_core::prelude::*;
+use poly_core::prelude::*;   // Wire, port, ports!, Registry, WireEnvelope, ...
 ```
 
-In-process faces are mutually exclusive (`compile_error!` if combined) — enable at most one per build:
+* `#[derive(Wire)]` / `#[port]` validate the Type Lattice and Law 2 at compile time.
+* `ports! { types: [...], ports: [...] }` builds `registry()`.
+* `poly_core::runtime::cli::run(&registry(), env!("CARGO_BIN_NAME"))` is the crate's executable (`call`, `ir`).
 
-```bash
-cargo check -p poly-core --features wasm
-```
+## Features
+
+| Feature | Effect |
+|---|---|
+| `cli` (default) | The standalone `call` / `ir` command line (`runtime::cli`). |
+| `fancy` | Rich `miette` diagnostics in that binary. |
+| `wasm`, `python`, `uniffi` | Marks the in-process face a build targets; mutually exclusive (`compile_error!`). |

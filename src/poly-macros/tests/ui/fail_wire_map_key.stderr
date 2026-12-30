@@ -1,0 +1,5 @@
+error: `HashMap` keys in the poly-core Type Lattice must be `String` (JSON object keys are strings)
+ --> tests/ui/fail_wire_map_key.rs:7:17
+  |
+7 |     pub scores: HashMap<i32, String>,
+  |                 ^^^^^^^

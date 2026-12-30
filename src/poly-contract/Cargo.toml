@@ -1,0 +1,17 @@
+# src/poly-contract/Cargo.toml (The contract: manifest, Type Lattice, `Target` trait — serde only)
+
+[package]
+name = "poly-contract"
+version.workspace = true
+edition.workspace = true
+description = "The contract between a poly-core cargo crate and every target: manifest, Type Lattice, and the Target plugin trait."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "ir", "codegen", "ffi", "contract"]
+categories = ["development-tools"]
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }

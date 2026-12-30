@@ -1,0 +1,5 @@
+error: nested `Option<Option<T>>` is banned by the poly-core Type Lattice (collapses to `null` in JSON and fails Kotlin/C# compilation)
+ --> tests/ui/fail_wire_nested_option.rs:5:16
+  |
+5 |     pub maybe: Option<Option<i32>>,
+  |                ^^^^^^

@@ -1,30 +1,29 @@
-# src/poly-core/Cargo.toml (The faces — Rust-native prelude + cfg-gated in-process faces)
+# src/poly-core/Cargo.toml (Facade for cargo authors: one dependency, prelude, features)
 
 [package]
 name = "poly-core"
 version.workspace = true
 edition.workspace = true
-description = "One logic. A thousand faces. The unified entry point over polyglot-core's domain logic."
+description = "One logic. A thousand faces. The one dependency a cargo crate needs to be served to every language."
 authors.workspace = true
 repository.workspace = true
 license.workspace = true
-readme.workspace = true
+readme = "README.md"
 keywords = ["polyglot", "ffi", "wasm", "core"]
 categories = ["development-tools"]
 
-[lib]
-crate-type = ["rlib", "cdylib"]
-
 [features]
-default = []
+default = ["cli"]
+# The standalone `call` / `ir` command line for the cargo crate's binary.
+cli = ["poly-runtime/cli"]
+# Rich terminal diagnostics in that binary.
+fancy = ["poly-runtime/fancy"]
 # In-process faces are mutually exclusive (each targets a distinct cdylib ABI).
-wasm = ["dep:wasm-bindgen", "dep:serde-wasm-bindgen", "dep:serde", "dep:serde_json"]
+wasm = []
 python = []
 uniffi = []
 
 [dependencies]
-polyglot-core = { workspace = true }
-serde = { workspace = true, optional = true }
-serde-wasm-bindgen = { workspace = true, optional = true }
-serde_json = { workspace = true, optional = true }
-wasm-bindgen = { workspace = true, optional = true }
+poly-contract = { workspace = true }
+poly-macros = { workspace = true }
+poly-runtime = { workspace = true }

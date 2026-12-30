@@ -458,56 +458,119 @@ name = "poly-cli"
 version = "0.0.2"
 dependencies = [
  "clap",
- "miette",
- "poly-core-codegen",
- "polyglot-core",
+ "poly-codegen",
+ "poly-contract",
+ "poly-face-wasm",
+ "poly-lang-csharp",
+ "poly-lang-go",
+ "poly-lang-kotlin",
+ "poly-lang-python",
+ "poly-lang-typescript",
+ "serde",
  "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "poly-codegen"
+version = "0.0.2"
+dependencies = [
+ "poly-contract",
+ "pretty_assertions",
+]
+
+[[package]]
+name = "poly-contract"
+version = "0.0.2"
+dependencies = [
+ "serde",
+ "thiserror",
 ]
 
 [[package]]
 name = "poly-core"
 version = "0.0.2"
 dependencies = [
- "polyglot-core",
+ "poly-contract",
+ "poly-macros",
+ "poly-runtime",
+]
+
+[[package]]
+name = "poly-example-calc"
+version = "0.0.2"
+dependencies = [
+ "miette",
+ "poly-core",
+ "pretty_assertions",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "thiserror",
  "wasm-bindgen",
 ]
 
 [[package]]
-name = "poly-core-codegen"
+name = "poly-face-wasm"
 version = "0.0.2"
 dependencies = [
- "poly-core-ir",
- "pretty_assertions",
- "thiserror",
+ "poly-contract",
 ]
 
 [[package]]
-name = "poly-core-ir"
+name = "poly-lang-csharp"
 version = "0.0.2"
 dependencies = [
- "serde",
+ "poly-contract",
 ]
 
 [[package]]
-name = "poly-core-macros"
+name = "poly-lang-go"
 version = "0.0.2"
 dependencies = [
+ "poly-contract",
+]
+
+[[package]]
+name = "poly-lang-kotlin"
+version = "0.0.2"
+dependencies = [
+ "poly-contract",
+]
+
+[[package]]
+name = "poly-lang-python"
+version = "0.0.2"
+dependencies = [
+ "poly-contract",
+]
+
+[[package]]
+name = "poly-lang-typescript"
+version = "0.0.2"
+dependencies = [
+ "poly-contract",
+]
+
+[[package]]
+name = "poly-macros"
+version = "0.0.2"
+dependencies = [
+ "poly-contract",
  "proc-macro2",
  "quote",
+ "serde",
  "syn 3.0.10",
  "trybuild",
 ]
 
 [[package]]
-name = "polyglot-core"
+name = "poly-runtime"
 version = "0.0.2"
 dependencies = [
+ "clap",
  "miette",
- "poly-core-ir",
- "poly-core-macros",
+ "poly-contract",
  "pretty_assertions",
  "serde",
  "serde_json",

@@ -1,0 +1,16 @@
+# src/poly-langs/poly-lang-csharp/Cargo.toml (C# (.NET) target: types, shim, harness, parity)
+
+[package]
+name = "poly-lang-csharp"
+version.workspace = true
+edition.workspace = true
+description = "C# (.NET) target for poly-core: generates the exe-lane shim, types, and parity harness."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "csharp", "ffi"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }

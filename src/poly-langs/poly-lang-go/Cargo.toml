@@ -1,0 +1,16 @@
+# src/poly-langs/poly-lang-go/Cargo.toml (Go target: types, shim, harness, parity)
+
+[package]
+name = "poly-lang-go"
+version.workspace = true
+edition.workspace = true
+description = "Go target for poly-core: generates the exe-lane shim, types, and parity harness."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "go", "ffi"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }

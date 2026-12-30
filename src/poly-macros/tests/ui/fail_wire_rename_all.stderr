@@ -1,0 +1,5 @@
+error: `#[serde(rename_all)]` on a struct is not supported by `#[derive(Wire)]`: the generated targets read and write the Rust names exactly, so renaming, skipping, flattening or defaulting would make them disagree with serde (supported: deny_unknown_fields)
+ --> tests/ui/fail_wire_rename_all.rs:5:30
+  |
+5 | #[serde(deny_unknown_fields, rename_all = "camelCase")]
+  |                              ^^^^^^^^^^

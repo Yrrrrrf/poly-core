@@ -1,0 +1,6 @@
+use poly_macros::Wire;
+
+#[derive(Wire)]
+pub struct BadTupleWire(pub i32, pub String);
+
+fn main() {}

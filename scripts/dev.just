@@ -4,7 +4,7 @@
 build:
     just _cargo-matrix build
 
-# Regenerate `ports.json` from `polyglot-core`.
+# Regenerate `ports.json` from the cargo crate's executable (`poly.toml` [cargo]).
 [group('dev')]
 ports:
     {{POLY}} ir
@@ -14,7 +14,7 @@ ports:
 ports-check:
     {{POLY}} ir --check
 
-# Regenerate target shims, WASM face, and parity dispatchers from `ports.json`.
+# Regenerate every target in `poly.toml` from `ports.json`.
 [group('dev')]
 gen:
     {{POLY}} gen
@@ -24,7 +24,12 @@ gen:
 gen-check:
     {{POLY}} gen --check
 
-# Build portable Linux x64 `polyc` in a container and package target shims.
+# List the targets `poly` links in, where they write, and which toolchain runs parity.
+[group('dev')]
+targets:
+    {{POLY}} targets
+
+# Build the portable Linux x64 executable in a container and package target shims.
 [group('dev')]
 pack target="all":
     nu scripts/pack.nu {{target}}

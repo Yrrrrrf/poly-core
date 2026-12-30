@@ -18,11 +18,11 @@ menu:
     let choice = ($recipes | str join "\n" | ^gum filter --placeholder "{{PROJECT}} recipe...") | str trim
     if ($choice | is-not-empty) { just $choice }
 
-# Run a cargo verb across default workspace + every mutually exclusive face feature.
+# Run a cargo verb across the default workspace + every mutually exclusive in-process face.
 [private]
 _cargo-matrix verb *flags:
     cargo {{verb}} --workspace {{flags}}
-    cargo {{verb}} -p poly-core --features wasm {{flags}}
+    cargo {{verb}} -p poly-example-calc --no-default-features --features wasm {{flags}}
 
 [private]
 [group('meta')]

@@ -1,0 +1,16 @@
+# src/poly-langs/poly-lang-python/Cargo.toml (Python target: types, shim, harness, parity)
+
+[package]
+name = "poly-lang-python"
+version.workspace = true
+edition.workspace = true
+description = "Python target for poly-core: generates the exe-lane shim, types, and parity harness."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "python", "ffi"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }

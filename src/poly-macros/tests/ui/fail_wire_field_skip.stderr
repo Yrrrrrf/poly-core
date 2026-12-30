@@ -1,0 +1,5 @@
+error: `#[serde(skip)]` on a field is not supported by `#[derive(Wire)]`: the generated targets read and write the Rust names exactly, so renaming, skipping, flattening or defaulting would make them disagree with serde (supported: none)
+ --> tests/ui/fail_wire_field_skip.rs:7:13
+  |
+7 |     #[serde(skip)]
+  |             ^^^^

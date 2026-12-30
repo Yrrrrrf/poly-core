@@ -1,0 +1,16 @@
+# src/poly-langs/poly-lang-kotlin/Cargo.toml (Kotlin target: types, shim, harness, parity)
+
+[package]
+name = "poly-lang-kotlin"
+version.workspace = true
+edition.workspace = true
+description = "Kotlin target for poly-core: generates the exe-lane shim, types, and parity harness."
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["polyglot", "codegen", "kotlin", "ffi"]
+categories = ["development-tools"]
+
+[dependencies]
+poly-contract = { workspace = true }

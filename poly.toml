@@ -1,0 +1,19 @@
+# poly.toml — how `poly` drives this workspace (found by walking up from the current dir).
+
+# Targets `poly gen` / `poly parity` run, by id or alias (`poly targets` lists them).
+targets = ["typescript", "python", "go", "kotlin", "csharp", "wasm"]
+
+# The cargo crate whose executable serves every exe-lane target.
+[cargo]
+package = "poly-example-calc"
+bin = "polyc"
+
+[paths]
+manifest = "ports.json"   # written by `poly ir`, read by `poly gen`
+dist = "dist"             # exe-lane targets write to <dist>/<target dir>
+vectors = "vectors"       # input/*.json + expected/*.json
+
+# Per-target settings. In-process faces write into the cargo crate, so they name a folder.
+[target.wasm]
+out = "examples/calc/src/face"
+crate = "crate"
