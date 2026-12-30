@@ -3,7 +3,7 @@
 
 PROJECT := "poly-core"
 VERSION := `git describe --tags --always --dirty`
-POLY := "cargo run --quiet -p poly-cli --bin poly --"
+POLY := "cargo run --quiet -p poly-core-cli --bin poly --"
 
 [default]
 [group('meta')]

@@ -454,24 +454,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
-name = "poly-cli"
-version = "0.0.2"
-dependencies = [
- "clap",
- "poly-codegen",
- "poly-contract",
- "poly-face-wasm",
- "poly-lang-csharp",
- "poly-lang-go",
- "poly-lang-kotlin",
- "poly-lang-python",
- "poly-lang-typescript",
- "serde",
- "serde_json",
- "toml",
-]
-
-[[package]]
 name = "poly-codegen"
 version = "0.0.2"
 dependencies = [
@@ -494,6 +476,24 @@ dependencies = [
  "poly-contract",
  "poly-macros",
  "poly-runtime",
+]
+
+[[package]]
+name = "poly-core-cli"
+version = "0.0.2"
+dependencies = [
+ "clap",
+ "poly-codegen",
+ "poly-contract",
+ "poly-face-wasm",
+ "poly-lang-csharp",
+ "poly-lang-go",
+ "poly-lang-kotlin",
+ "poly-lang-python",
+ "poly-lang-typescript",
+ "serde",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]

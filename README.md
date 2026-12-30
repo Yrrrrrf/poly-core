@@ -59,7 +59,7 @@ Two lanes, one contract. The **exe lane** (every target spawns the cargo crate's
 | [`src/poly-codegen`](./src/poly-codegen) | Orchestrator: target registry, output layout, path-clash checks. Names no language. | `poly-contract` |
 | [`src/poly-langs/*`](./src/poly-langs) | One crate per exe-lane language (TypeScript, Python, Go, Kotlin, C#): types, shim, harness, parity runner. | `poly-contract` only |
 | [`src/poly-faces/*`](./src/poly-faces) | In-process faces (`poly-face-wasm`): Rust glue generated into the cargo crate. | `poly-contract` only |
-| [`src/poly-cli`](./src/poly-cli) | `poly` (`ir`, `gen`, `parity`, `targets`) driven by `poly.toml`. The only place targets are named (features). | codegen + every target |
+| [`src/poly-core-cli`](./src/poly-core-cli) | `poly` (`ir`, `gen`, `parity`, `targets`) driven by `poly.toml`. The only place targets are named (features). | codegen + every target |
 | [`examples/calc`](./examples/calc) | A cargo crate on `poly-core`: two ports and its `polyc` executable. | `poly-core` |
 
 ```text
@@ -92,13 +92,13 @@ poly-core/
     ├── poly-codegen/          # orchestrator
     ├── poly-langs/            # poly-lang-{typescript,python,go,kotlin,csharp} (+ templates/)
     ├── poly-faces/            # poly-face-wasm
-    └── poly-cli/              # bin: poly
+    └── poly-core-cli/         # bin: poly
 ```
 
 ### Adding a language
 
 1. `src/poly-langs/poly-lang-<id>/`: implement `Target` (`id`, `type_name`, `emit`; optional `ident` for casing and keyword escaping, `reserved` for names your runtime declares, `parity`). Use `self.ident(..)` for every identifier you write; JSON keys always stay the manifest names.
-2. One feature + one line in `src/poly-cli/src/targets.rs`.
+2. One feature + one line in `src/poly-core-cli/src/targets.rs`.
 3. Add `<id>` to `targets` in `poly.toml`, then `just gen parity`.
 
 ## Features

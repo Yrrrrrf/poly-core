@@ -1,4 +1,4 @@
-# poly-cli
+# poly-core-cli
 
 `poly`, the [poly-core](https://github.com/Yrrrrrf/poly-core) developer tool. Never shipped to end users. It is driven by `poly.toml` (found by walking up from the current directory, or `--root`), so the same binary serves any workspace and any cargo crate.
 

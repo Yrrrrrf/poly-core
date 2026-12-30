@@ -19,7 +19,7 @@ members = [
   # In-process faces (Rust-side glue generated into the cargo crate).
   "src/poly-faces/poly-face-wasm",
   # `poly`: the developer tool (ir, gen, parity, targets).
-  "src/poly-cli",
+  "src/poly-core-cli",
   # Facade for cargo authors: one dependency, prelude, features.
   "src/poly-core",
   # A cargo crate built on poly-core (the example every target is tested against).
@@ -55,7 +55,7 @@ serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 
 # Error handling and diagnostics
-# Library crates depend on `miette` without `fancy`; binaries opt in (`poly-runtime/fancy`, `poly-cli`).
+# Library crates depend on `miette` without `fancy`; binaries opt in (`poly-runtime/fancy`, `poly-core-cli`).
 miette = "7.6.0"
 thiserror = "2.0.12"
 
@@ -64,7 +64,7 @@ proc-macro2 = "1.0"
 quote = "1.0"
 syn = { version = "3", features = ["full"] }
 
-# CLI (`poly-cli`, and `poly-runtime`'s `cli` feature)
+# CLI (`poly-core-cli`, and `poly-runtime`'s `cli` feature)
 clap = { version = "4", features = ["derive"] }
 toml = "1"
 

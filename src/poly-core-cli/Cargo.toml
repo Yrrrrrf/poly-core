@@ -1,7 +1,7 @@
-# src/poly-cli/Cargo.toml (`poly`: the developer tool — ir, gen, parity, targets)
+# src/poly-core-cli/Cargo.toml (`poly`: the developer tool — ir, gen, parity, targets)
 
 [package]
-name = "poly-cli"
+name = "poly-core-cli"
 version.workspace = true
 edition.workspace = true
 description = "The poly-core developer tool: export the manifest, generate every target, and replay parity vectors."
